@@ -1,7 +1,7 @@
 
 .locations-page {
   width: 100%;
-  color: #263b32;
+  color: #24212A;
 }
 
 .locations-heading {
@@ -15,27 +15,31 @@
 .locations-heading h2 {
   margin: 0 0 8px;
   font-size: 25px;
+  color: #581C3D;
 }
 
 .locations-heading p {
   margin: 0;
-  color: #718078;
+  color: #6B6570;
+  line-height: 1.5;
 }
 
 .add-location-btn,
 .save-location-btn {
-  background: #198754;
+  background: #581C3D;
   color: white;
   border: none;
   padding: 12px 18px;
   border-radius: 8px;
   cursor: pointer;
   font-weight: 600;
+  min-height: 44px;
+  transition: background 0.2s ease;
 }
 
 .add-location-btn:hover,
 .save-location-btn:hover {
-  background: #146c43;
+  background: #42132D;
 }
 
 .location-summary {
@@ -49,7 +53,7 @@
   background: white;
   padding: 20px;
   border-radius: 12px;
-  border: 1px solid #e5eee8;
+  border: 1px solid #E4DFE4;
   max-width: 300px;
 }
 
@@ -59,12 +63,13 @@
 
 .location-summary-card p {
   margin: 0 0 5px;
-  color: #718078;
+  color: #6B6570;
 }
 
 .location-summary-card h2 {
   margin: 0;
   font-size: 25px;
+  color: #581C3D;
 }
 
 .location-form-card,
@@ -72,13 +77,14 @@
   background: white;
   padding: 25px;
   border-radius: 12px;
-  border: 1px solid #e5eee8;
+  border: 1px solid #E4DFE4;
   margin-bottom: 22px;
 }
 
 .location-form-card h3,
 .locations-list-card > h3 {
   margin: 0 0 20px;
+  color: #581C3D;
 }
 
 .location-form-grid {
@@ -91,26 +97,32 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
+  min-width: 0;
 }
 
 .location-form-grid label {
   font-weight: 600;
   font-size: 14px;
+  color: #24212A;
 }
 
 .location-form-grid input,
 .location-form-grid textarea {
+  box-sizing: border-box;
   width: 100%;
   padding: 12px;
-  border: 1px solid #d5e1d9;
+  border: 1px solid #D8D1D8;
   border-radius: 7px;
   font: inherit;
+  color: #24212A;
+  background: white;
   outline: none;
 }
 
 .location-form-grid input:focus,
 .location-form-grid textarea:focus {
-  border-color: #198754;
+  border-color: #581C3D;
+  box-shadow: 0 0 0 2px rgba(88, 28, 61, 0.12);
 }
 
 .location-form-grid textarea {
@@ -127,21 +139,27 @@
   justify-content: flex-end;
   gap: 12px;
   margin-top: 22px;
+  flex-wrap: wrap;
 }
 
 .cancel-btn {
-  background: #edf2ef;
-  color: #34483d;
-  border: none;
+  background: #F5F3F5;
+  color: #24212A;
+  border: 1px solid #E4DFE4;
   padding: 11px 18px;
   border-radius: 7px;
   cursor: pointer;
+  min-height: 44px;
+}
+
+.cancel-btn:hover {
+  background: #EAE5EA;
 }
 
 .locations-empty {
   text-align: center;
   padding: 45px 15px;
-  color: #718078;
+  color: #6B6570;
 }
 
 .locations-empty span {
@@ -149,7 +167,7 @@
 }
 
 .locations-empty h3 {
-  color: #34483d;
+  color: #581C3D;
   margin-bottom: 8px;
 }
 
@@ -164,10 +182,11 @@
 }
 
 .location-card {
-  border: 1px solid #e1ebe4;
+  border: 1px solid #E4DFE4;
   border-radius: 10px;
   padding: 18px;
-  background: #fbfdfb;
+  background: #F5F3F5;
+  min-width: 0;
 }
 
 .location-card-heading {
@@ -176,15 +195,18 @@
   align-items: center;
   gap: 10px;
   margin-bottom: 15px;
+  flex-wrap: wrap;
 }
 
 .location-card-heading h3 {
   margin: 0;
+  color: #581C3D;
+  overflow-wrap: anywhere;
 }
 
 .location-status {
-  background: #e2f5e9;
-  color: #198754;
+  background: #F3E9EF;
+  color: #581C3D;
   padding: 5px 10px;
   border-radius: 20px;
   font-size: 12px;
@@ -195,32 +217,53 @@
   font-size: 14px;
   line-height: 1.5;
   overflow-wrap: anywhere;
+  color: #24212A;
 }
 
 .location-card-actions {
   display: flex;
   gap: 10px;
   margin-top: 18px;
+  flex-wrap: wrap;
 }
 
 .location-card-actions button {
-  background: #198754;
+  background: #581C3D;
   color: white;
   border: none;
   padding: 9px 15px;
   border-radius: 6px;
   cursor: pointer;
+  min-height: 44px;
+}
+
+.location-card-actions button:hover {
+  background: #42132D;
 }
 
 .location-card-actions .archive-btn {
-  background: #fff0ed;
-  color: #c0392b;
+  background: #F3E9EF;
+  color: #8A315E;
+  border: 1px solid #E8D3DF;
+}
+
+.location-card-actions .archive-btn:hover {
+  background: #EAD5E1;
+}
+
+button:focus-visible {
+  outline: 3px solid #B49A55;
+  outline-offset: 2px;
 }
 
 @media (max-width: 650px) {
   .locations-heading {
     flex-direction: column;
     align-items: flex-start;
+  }
+
+  .add-location-btn {
+    width: 100%;
   }
 
   .location-form-grid {
@@ -234,5 +277,21 @@
   .location-form-card,
   .locations-list-card {
     padding: 17px;
+  }
+
+  .location-summary-card {
+    max-width: none;
+  }
+
+  .locations-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .location-form-actions {
+    flex-direction: column-reverse;
+  }
+
+  .location-form-actions button {
+    width: 100%;
   }
 }

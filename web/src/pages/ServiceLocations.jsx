@@ -2,18 +2,20 @@
 import { useState } from "react";
 import "./ServiceLocations.css";
 
-function ServiceLocations() {
-  const [locations, setLocations] = useState([]);
+function ServiceLocations({ locations, setLocations }) {
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState(null);
 
-  const [formData, setFormData] = useState({
-    locationName: "",
-    address: "",
+  const initialFormData = {
+    name: "",
+    addressLine1: "",
     city: "",
+    contactPerson: "",
     contactNumber: "",
     notes: "",
-  });
+  };
+
+  const [formData, setFormData] = useState(initialFormData);
 
   const handleChange = (event) => {
     setFormData({
@@ -23,13 +25,7 @@ function ServiceLocations() {
   };
 
   const resetForm = () => {
-    setFormData({
-      locationName: "",
-      address: "",
-      city: "",
-      contactNumber: "",
-      notes: "",
-    });
+    setFormData(initialFormData);
     setEditingId(null);
     setShowForm(false);
   };
@@ -41,14 +37,18 @@ function ServiceLocations() {
       setLocations((previous) =>
         previous.map((location) =>
           location.id === editingId
-            ? { ...formData, id: editingId }
+            ? { ...location, ...formData }
             : location
         )
       );
     } else {
       setLocations((previous) => [
         ...previous,
-        { ...formData, id: Date.now(), archived: false },
+        {
+          ...formData,
+          id: Date.now(),
+          status: "active",
+        },
       ]);
     }
 
@@ -57,12 +57,14 @@ function ServiceLocations() {
 
   const handleEdit = (location) => {
     setFormData({
-      locationName: location.locationName,
-      address: location.address,
+      name: location.name,
+      addressLine1: location.addressLine1,
       city: location.city,
+      contactPerson: location.contactPerson,
       contactNumber: location.contactNumber,
       notes: location.notes,
     });
+
     setEditingId(location.id);
     setShowForm(true);
   };
@@ -71,14 +73,14 @@ function ServiceLocations() {
     setLocations((previous) =>
       previous.map((location) =>
         location.id === id
-          ? { ...location, archived: true }
+          ? { ...location, status: "archived" }
           : location
       )
     );
   };
 
   const activeLocations = locations.filter(
-    (location) => !location.archived
+    (location) => location.status === "active"
   );
 
   return (
@@ -121,8 +123,8 @@ function ServiceLocations() {
               <div>
                 <label>Location Name *</label>
                 <input
-                  name="locationName"
-                  value={formData.locationName}
+                  name="name"
+                  value={formData.name}
                   onChange={handleChange}
                   placeholder="e.g. Home, Office"
                   required
@@ -143,10 +145,21 @@ function ServiceLocations() {
               <div className="full-width">
                 <label>Address *</label>
                 <textarea
-                  name="address"
-                  value={formData.address}
+                  name="addressLine1"
+                  value={formData.addressLine1}
                   onChange={handleChange}
                   placeholder="Enter complete address"
+                  required
+                />
+              </div>
+
+              <div>
+                <label>Contact Person *</label>
+                <input
+                  name="contactPerson"
+                  value={formData.contactPerson}
+                  onChange={handleChange}
+                  placeholder="Enter contact person's name"
                   required
                 />
               </div>
@@ -163,9 +176,9 @@ function ServiceLocations() {
                 />
               </div>
 
-              <div>
+              <div className="full-width">
                 <label>Additional Notes</label>
-                <input
+                <textarea
                   name="notes"
                   value={formData.notes}
                   onChange={handleChange}
@@ -175,9 +188,14 @@ function ServiceLocations() {
             </div>
 
             <div className="location-form-actions">
-              <button type="button" onClick={resetForm} className="cancel-btn">
+              <button
+                type="button"
+                onClick={resetForm}
+                className="cancel-btn"
+              >
                 Cancel
               </button>
+
               <button type="submit" className="save-location-btn">
                 {editingId !== null ? "Update Location" : "Save Location"}
               </button>
@@ -200,13 +218,14 @@ function ServiceLocations() {
             {activeLocations.map((location) => (
               <div className="location-card" key={location.id}>
                 <div className="location-card-heading">
-                  <h3>{location.locationName}</h3>
+                  <h3>{location.name}</h3>
                   <span className="location-status">Active</span>
                 </div>
 
-                <p><strong>Address:</strong> {location.address}</p>
+                <p><strong>Address:</strong> {location.addressLine1}</p>
                 <p><strong>City:</strong> {location.city}</p>
-                <p><strong>Contact:</strong> {location.contactNumber}</p>
+                <p><strong>Contact Person:</strong> {location.contactPerson}</p>
+                <p><strong>Contact Number:</strong> {location.contactNumber}</p>
 
                 {location.notes && (
                   <p><strong>Notes:</strong> {location.notes}</p>
@@ -216,6 +235,7 @@ function ServiceLocations() {
                   <button onClick={() => handleEdit(location)}>
                     Edit
                   </button>
+
                   <button
                     className="archive-btn"
                     onClick={() => handleArchive(location.id)}
