@@ -54,6 +54,8 @@ export async function verifyToken(req, res, next) {
       uid: decodedToken.uid,
       email: decodedToken.email,
       role: profile.role,
+      customerId: profile.customerId || null, // only customers have this
+      employeeId: profile.employeeId || null, // only employees have this
     };
 
     next();
