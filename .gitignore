@@ -3,6 +3,9 @@ node_modules/
 
 # Secrets – never commit (the example file is allowed)
 .env
+# Firebase service account key (full backend access) - never commit
+serviceAccountKey.json
+*-firebase-adminsdk-*.json
 .env.*
 !.env.example
 
