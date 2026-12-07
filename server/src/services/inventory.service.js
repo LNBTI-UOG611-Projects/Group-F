@@ -79,7 +79,8 @@ function createInventoryService(db) {
         .doc(categoryId)
         .get();
 
-      if (!categoryDoc.exists || categoryDoc.data().active !== true) {
+      // INTERIM_PLAN §3: categories use status "active" | "archived"
+      if (!categoryDoc.exists || categoryDoc.data().status !== "active") {
         throw new Error("Unknown or inactive pest category");
       }
     }
@@ -93,7 +94,7 @@ function createInventoryService(db) {
       quantityReserved: 0,
       reorderLevel,
       pestCategoryIds: uniqueCategories,
-      isActive: true,
+      status: "active",
       createdAt: FieldValue.serverTimestamp(),
       updatedAt: FieldValue.serverTimestamp(),
     };
@@ -188,7 +189,7 @@ function createInventoryService(db) {
 
         if (
           !categoryDoc.exists ||
-          categoryDoc.data().active !== true
+          categoryDoc.data().status !== "active"
         ) {
           throw new Error("Unknown pest category");
         }
@@ -208,7 +209,7 @@ function createInventoryService(db) {
         throw new Error("Inventory item not found");
       }
 
-      if (existing.data().isActive !== true) {
+      if (existing.data().status !== "active") {
         throw new Error("Cannot edit archived item");
       }
 
@@ -226,7 +227,7 @@ function createInventoryService(db) {
     };
   }
 
-  // ARCHIVE: Mark an item as inactive
+  // ARCHIVE: Mark an item as archived (records are never deleted)
   async function archiveItem(itemId) {
     if (!itemId || typeof itemId !== "string") {
       throw new Error("Invalid inventory item ID");
@@ -243,7 +244,7 @@ function createInventoryService(db) {
 
       const item = existing.data();
 
-      if (item.isActive !== true) {
+      if (item.status !== "active") {
         throw new Error("Item already archived");
       }
 
@@ -257,7 +258,7 @@ function createInventoryService(db) {
       }
 
       transaction.update(itemRef, {
-        isActive: false,
+        status: "archived",
         updatedAt: FieldValue.serverTimestamp()
       });
     });
