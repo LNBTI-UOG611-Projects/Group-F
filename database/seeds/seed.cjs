@@ -1,23 +1,9 @@
-const fs = require("fs");
-const path = require("path");
-
 const { initializeApp } = require("firebase-admin/app");
 const { getFirestore, FieldValue } = require("firebase-admin/firestore");
+const { getSeedTarget } = require("./target.cjs");
 
-// Safety check: this script must NEVER write to live Firestore.
-if (process.env.FIRESTORE_EMULATOR_HOST !== "127.0.0.1:8080") {
-  console.error("STOP: Firestore Emulator is not configured.");
-  process.exit(1);
-}
-
-// Use the Firebase project ID from the repository configuration.
-const configPath = path.resolve(__dirname, "../../.firebaserc");
-const config = JSON.parse(fs.readFileSync(configPath, "utf8"));
-const projectId = config.projects.default;
-
-if (!projectId) {
-  throw new Error("Firebase project ID not found in .firebaserc");
-}
+// Emulator by default; the shared cloud project only with --cloud.
+const { projectId } = getSeedTarget();
 
 const app = initializeApp({ projectId });
 const db = getFirestore(app);
@@ -38,7 +24,7 @@ async function seedDatabase() {
       displayName: "Example Customer",
       organizationName: "Example Office (Fictional)",
       contactPerson: "Demo Site Contact",
-      phone: "0000000000",
+      contactNumber: "0000000000",
       status: "active"
     }],
     ["employees", "demo-employee", {
@@ -58,19 +44,35 @@ async function seedDatabase() {
       notes: "Fictional location for testing",
       status: "active"
     }],
-    ["serviceCategories", "demo-treatment", {
-      name: "Pest control service",
-      description: "Fictional service category",
+    // The four service categories (IDs fixed by INTERIM_PLAN §3)
+    ["serviceCategories", "pest_control", {
+      name: "Pest Control",
+      description: "General pest control treatment",
+      status: "active"
+    }],
+    ["serviceCategories", "fumigation", {
+      name: "Fumigation",
+      description: "Fumigation of buildings, goods or containers",
+      status: "active"
+    }],
+    ["serviceCategories", "disinfection", {
+      name: "Disinfection",
+      description: "Disinfection and sanitising of premises",
+      status: "active"
+    }],
+    ["serviceCategories", "facility_maintenance", {
+      name: "Facility Maintenance",
+      description: "Related facility maintenance services",
       status: "active"
     }],
     ["serviceRequests", "demo-request", {
       customerId: "demo-customer",
       locationId: "demo-location",
-      serviceCategoryId: "demo-treatment",
+      serviceCategoryId: "pest_control",
       pestCategoryIds: ["cockroaches"],
       description: "Fictional test request",
-      priority: "normal",
-      status: "submitted"
+      priority: "medium",
+      status: "pending"
     }]
   ];
 

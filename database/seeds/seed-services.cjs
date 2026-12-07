@@ -35,7 +35,7 @@ async function main() {
     ['customers', 'demo-customer'],
     ['employees', 'demo-employee'],
     ['serviceLocations', 'demo-location'],
-    ['serviceCategories', 'demo-treatment'],
+    ['serviceCategories', 'pest_control'],
     ['serviceRequests', 'demo-request'],
     ['inventoryItems', 'demo-equipment-002'],
     ['pestCategories', 'cockroaches']

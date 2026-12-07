@@ -1,33 +1,18 @@
-const fs = require("fs");
-const path = require("path");
-
 const { initializeApp } = require("firebase-admin/app");
 const { getAuth } = require("firebase-admin/auth");
 const { getFirestore, FieldValue } = require("firebase-admin/firestore");
 
-// Never allow this script to run outside local emulators.
-if (
-  process.env.FIRESTORE_EMULATOR_HOST !== "127.0.0.1:8080" ||
-  process.env.FIREBASE_AUTH_EMULATOR_HOST !== "127.0.0.1:9099"
-) {
-  console.error("STOP: Both Firebase emulators must be configured.");
-  process.exit(1);
-}
+const { getSeedTarget } = require("./target.cjs");
+
+// Emulator by default; the shared cloud project only with --cloud.
+// needsAuth: this script also creates Authentication users.
+const { projectId } = getSeedTarget({ needsAuth: true });
 
 const password = process.env.DEMO_TEST_PASSWORD;
 
 if (!password || password.length < 8) {
   console.error("Set DEMO_TEST_PASSWORD to at least 8 characters.");
   process.exit(1);
-}
-
-// Read the existing project ID.
-const configPath = path.resolve(__dirname, "../../.firebaserc");
-const config = JSON.parse(fs.readFileSync(configPath, "utf8"));
-const projectId = config.projects.default;
-
-if (!projectId) {
-  throw new Error("Firebase project ID not found.");
 }
 
 const app = initializeApp({ projectId });
@@ -108,7 +93,7 @@ async function seedAuth() {
     );
   }
 
-  console.log("Success! Four emulator login accounts are ready.");
+  console.log("Success! Four test login accounts are ready.");
 }
 
 seedAuth()

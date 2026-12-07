@@ -1,23 +1,9 @@
-const fs = require("fs");
-const path = require("path");
-
 const { initializeApp } = require("firebase-admin/app");
-const { getFirestore, FieldValue, Timestamp } = require("firebase-admin/firestore");
+const { getFirestore, FieldValue } = require("firebase-admin/firestore");
+const { getSeedTarget } = require("./target.cjs");
 
-// Only allow this script to run against the local emulator.
-if (process.env.FIRESTORE_EMULATOR_HOST !== "127.0.0.1:8080") {
-  console.error("STOP: Firestore Emulator is not configured.");
-  process.exit(1);
-}
-
-// Read the project ID from Firebase configuration.
-const configPath = path.resolve(__dirname, "../../.firebaserc");
-const config = JSON.parse(fs.readFileSync(configPath, "utf8"));
-const projectId = config.projects.default;
-
-if (!projectId) {
-  throw new Error("Firebase project ID is missing.");
-}
+// Emulator by default; the shared cloud project only with --cloud.
+const { projectId } = getSeedTarget();
 
 const app = initializeApp({ projectId });
 const db = getFirestore(app);
@@ -27,10 +13,6 @@ const timestamps = () => ({
   createdAt: FieldValue.serverTimestamp(),
   updatedAt: FieldValue.serverTimestamp()
 });
-
-// A calendar date in Sri Lanka time, stored as a Firestore timestamp.
-const colomboDate = (isoDate) =>
-  Timestamp.fromDate(new Date(`${isoDate}T00:00:00+05:30`));
 
 async function seedPhase2() {
   const records = [
@@ -110,8 +92,9 @@ async function seedPhase2() {
     ["leaveRequests", "demo-leave-001", {
       employeeId: "demo-employee",
       leaveType: "one_day",
-      startDate: colomboDate("2026-11-18"),
-      endDate: colomboDate("2026-11-18"),
+      // INTERIM_PLAN §3: leave dates are plain "YYYY-MM-DD" strings
+      startDate: "2026-12-21",
+      endDate: "2026-12-21",
       reason: "Fictional personal leave",
       status: "pending",
       ...timestamps()
