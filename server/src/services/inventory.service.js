@@ -1,5 +1,5 @@
 
-const { FieldValue } = require("firebase-admin/firestore");
+import { FieldValue } from "firebase-admin/firestore";
 
 const COLLECTION = "inventoryItems";
 const ITEM_TYPES = ["chemical", "equipment", "other_consumable"];
@@ -276,4 +276,4 @@ function createInventoryService(db) {
   };
 }
 
-module.exports = { createInventoryService };
+export { createInventoryService };

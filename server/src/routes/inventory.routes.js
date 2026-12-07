@@ -1,6 +1,6 @@
 
-const express = require("express");
-const { createInventoryService } = require("../services/inventory.service");
+import express from "express";
+import { createInventoryService } from "../services/inventory.service.js";
 
 // Shared backend supplies its Firestore connection and
 // authentication/authorization middleware.
@@ -159,4 +159,4 @@ function createInventoryRouter({ db, authenticate, requireMainAdmin }) {
   return router;
 }
 
-module.exports = { createInventoryRouter };
+export { createInventoryRouter };
