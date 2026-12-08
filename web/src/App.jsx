@@ -1,5 +1,5 @@
 import { Navigate, Route, Routes } from "react-router-dom";
-import Login from "./pages/Login";
+import Login from "./pages/auth/Login";
 import RolePlaceholder from "./pages/auth/RolePlaceholder";
 import ProtectedRoute from "./components/ProtectedRoute";
 
