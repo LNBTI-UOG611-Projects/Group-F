@@ -1,19 +1,38 @@
 import { useState } from "react";
 import "./ServiceRequests.css";
+import {
+  serviceCategories,
+  pestCategories,
+  priorityOptions,
+  getNameById,
+  getPriorityLabel,
+  getStatusLabel,
+} from "./requestOptions";
 
-const serviceCategories = ["General Pest Control", "Termite Control", "Rodent Control", "Mosquito Control"];
-const pestCategories = ["Ants", "Cockroaches", "Termites", "Rats and Mice", "Mosquitoes", "Bed Bugs", "Other"];
+// Empty form. Field names follow the shared data contract (INTERIM_PLAN section 3).
+const emptyForm = {
+  locationId: "",
+  serviceCategoryId: "",
+  pestCategoryIds: [],
+  priority: "medium",
+  description: "",
+};
 
 function ServiceRequests({ locations = [], requests = [], setRequests }) {
-  const [formData, setFormData] = useState({
-    locationId: "", serviceCategory: "", pestCategories: [],
-    priority: "Medium", description: ""
-  });
+  const [formData, setFormData] = useState(emptyForm);
   const [message, setMessage] = useState("");
 
   const activeLocations = locations.filter(
     (location) => location.status === "active"
   );
+
+  // Finds the location name for a request (shown in the table).
+  const getLocationName = (locationId) => {
+    const location = locations.find(
+      (item) => String(item.id) === String(locationId)
+    );
+    return location ? location.name : "-";
+  };
 
   const handleChange = (event) => {
     setFormData((previous) => ({
@@ -22,19 +41,20 @@ function ServiceRequests({ locations = [], requests = [], setRequests }) {
     }));
   };
 
-  const handlePestChange = (pest) => {
+  // Adds the pest ID if it is not ticked yet, removes it if it is.
+  const handlePestChange = (pestId) => {
     setFormData((previous) => ({
       ...previous,
-      pestCategories: previous.pestCategories.includes(pest)
-        ? previous.pestCategories.filter((item) => item !== pest)
-        : [...previous.pestCategories, pest]
+      pestCategoryIds: previous.pestCategoryIds.includes(pestId)
+        ? previous.pestCategoryIds.filter((item) => item !== pestId)
+        : [...previous.pestCategoryIds, pestId]
     }));
   };
 
   const handleSubmit = (event) => {
     event.preventDefault();
 
-    if (formData.pestCategories.length === 0) {
+    if (formData.pestCategoryIds.length === 0) {
       setMessage("Please select at least one pest type.");
       return;
     }
@@ -48,18 +68,15 @@ function ServiceRequests({ locations = [], requests = [], setRequests }) {
       return;
     }
 
+    // Saved in React state for now. The backend will save it in Firestore later.
     setRequests((previous) => [{
       id: Date.now(),
       ...formData,
-      locationName: location.name,
-      status: "Pending",
-      submittedAt: new Date().toLocaleString()
+      status: "pending",
+      createdAt: new Date().toISOString()
     }, ...previous]);
 
-    setFormData({
-      locationId: "", serviceCategory: "", pestCategories: [],
-      priority: "Medium", description: ""
-    });
+    setFormData(emptyForm);
 
     setMessage("Your service request has been added.");
   };
@@ -106,14 +123,16 @@ function ServiceRequests({ locations = [], requests = [], setRequests }) {
               <label htmlFor="request-category">Service Category *</label>
               <select
                 id="request-category"
-                name="serviceCategory"
-                value={formData.serviceCategory}
+                name="serviceCategoryId"
+                value={formData.serviceCategoryId}
                 onChange={handleChange}
                 required
               >
                 <option value="">Select a service category</option>
                 {serviceCategories.map((category) => (
-                  <option key={category}>{category}</option>
+                  <option key={category.id} value={category.id}>
+                    {category.name}
+                  </option>
                 ))}
               </select>
             </div>
@@ -122,13 +141,13 @@ function ServiceRequests({ locations = [], requests = [], setRequests }) {
               <label>Pest Type(s) *</label>
               <div className="pest-options">
                 {pestCategories.map((pest) => (
-                  <label className="pest-option" key={pest}>
+                  <label className="pest-option" key={pest.id}>
                     <input
                       type="checkbox"
-                      checked={formData.pestCategories.includes(pest)}
-                      onChange={() => handlePestChange(pest)}
+                      checked={formData.pestCategoryIds.includes(pest.id)}
+                      onChange={() => handlePestChange(pest.id)}
                     />
-                    <span>{pest}</span>
+                    <span>{pest.name}</span>
                   </label>
                 ))}
               </div>
@@ -142,9 +161,11 @@ function ServiceRequests({ locations = [], requests = [], setRequests }) {
                 value={formData.priority}
                 onChange={handleChange}
               >
-                <option>Low</option>
-                <option>Medium</option>
-                <option>High</option>
+                {priorityOptions.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
               </select>
             </div>
 
@@ -196,12 +217,20 @@ function ServiceRequests({ locations = [], requests = [], setRequests }) {
               <tbody>
                 {requests.map((request) => (
                   <tr key={request.id}>
-                    <td>{request.serviceCategory}</td>
-                    <td>{request.locationName}</td>
-                    <td>{request.pestCategories.join(", ")}</td>
-                    <td>{request.priority}</td>
-                    <td><span className="request-status">{request.status}</span></td>
-                    <td>{request.submittedAt}</td>
+                    <td>{getNameById(serviceCategories, request.serviceCategoryId)}</td>
+                    <td>{getLocationName(request.locationId)}</td>
+                    <td>
+                      {request.pestCategoryIds
+                        .map((pestId) => getNameById(pestCategories, pestId))
+                        .join(", ")}
+                    </td>
+                    <td>{getPriorityLabel(request.priority)}</td>
+                    <td>
+                      <span className="request-status">
+                        {getStatusLabel(request.status)}
+                      </span>
+                    </td>
+                    <td>{new Date(request.createdAt).toLocaleString()}</td>
                   </tr>
                 ))}
               </tbody>

@@ -4,6 +4,11 @@ import "./CustomerDashboard.css";
 import ServiceLocations from "./ServiceLocations";
 import CustomerProfile from "./CustomerProfile";
 import ServiceRequests from "./ServiceRequests";
+import {
+  serviceCategories,
+  getNameById,
+  getStatusLabel,
+} from "./requestOptions";
 
 function CustomerDashboard() {
   const [activePage, setActivePage] = useState("Dashboard");
@@ -24,10 +29,28 @@ function CustomerDashboard() {
   );
 
   const stats = [
-    { title: "Service Locations", count: activeLocations.length, icon: "📍" },
-    { title: "Total Requests", count: requests.length, icon: "📋" },
-    { title: "Pending Requests", count: requests.filter((r) => r.status === "Pending").length, icon: "⏳" },
-    { title: "Completed Requests", count: requests.filter((r) => r.status === "Completed").length, icon: "✅" },
+    {
+      title: "Service Locations",
+      count: activeLocations.length,
+      icon: "📍",
+    },
+    {
+      title: "Total Requests",
+      count: requests.length,
+      icon: "📋",
+    },
+    {
+      title: "Pending Requests",
+      count: requests.filter((r) => r.status === "pending").length,
+      icon: "⏳",
+    },
+    {
+      title: "Completed Requests",
+      count: requests.filter(
+        (r) => r.status === "inspection_completed"
+      ).length,
+      icon: "✅",
+    },
   ];
 
   return (
@@ -46,7 +69,9 @@ function CustomerDashboard() {
             <button
               key={item}
               type="button"
-              className={activePage === item ? "nav-item active" : "nav-item"}
+              className={
+                activePage === item ? "nav-item active" : "nav-item"
+              }
               onClick={() => setActivePage(item)}
             >
               {item === "Dashboard" && "🏠 "}
@@ -73,6 +98,7 @@ function CustomerDashboard() {
             <h1>{activePage}</h1>
             <p>Welcome to your PCI Colombo customer portal.</p>
           </div>
+
           <div className="customer-avatar">C</div>
         </header>
 
@@ -99,17 +125,23 @@ function CustomerDashboard() {
             <section className="dashboard-content">
               <div className="content-card">
                 <h2>Quick Actions</h2>
+
                 <button
                   type="button"
                   className="action-button"
-                  onClick={() => setActivePage("Service Locations")}
+                  onClick={() =>
+                    setActivePage("Service Locations")
+                  }
                 >
                   + Manage Service Locations
                 </button>
+
                 <button
                   type="button"
                   className="action-button secondary"
-                  onClick={() => setActivePage("Service Requests")}
+                  onClick={() =>
+                    setActivePage("Service Requests")
+                  }
                 >
                   View Service Requests
                 </button>
@@ -117,6 +149,7 @@ function CustomerDashboard() {
 
               <div className="content-card">
                 <h2>Recent Service Requests</h2>
+
                 {requests.length === 0 ? (
                   <p className="empty-message">
                     No service requests available yet.
@@ -124,7 +157,11 @@ function CustomerDashboard() {
                 ) : (
                   requests.slice(0, 3).map((request) => (
                     <p key={request.id}>
-                      {request.serviceCategory} - {request.status}
+                      {getNameById(
+                        serviceCategories,
+                        request.serviceCategoryId
+                      )}{" "}
+                      - {getStatusLabel(request.status)}
                     </p>
                   ))
                 )}
