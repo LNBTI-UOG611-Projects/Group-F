@@ -1,0 +1,125 @@
+/* Styles for the shared components in this folder. Uses only design tokens. */
+
+/* ---------- Button ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  height: 40px;
+  padding: 0 var(--space-4);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  font-family: inherit;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.btn:disabled { opacity: 0.55; cursor: not-allowed; }
+.btn-primary { background: var(--color-primary); color: var(--color-on-primary); }
+.btn-primary:hover:not(:disabled) { background: var(--color-primary-dark); }
+.btn-secondary { background: var(--color-surface); color: var(--color-primary); border-color: var(--color-primary); }
+.btn-secondary:hover:not(:disabled) { background: var(--color-primary-light); }
+.btn-danger { background: var(--color-danger); color: var(--color-on-primary); }
+.btn-ghost { background: transparent; color: var(--color-primary); }
+.btn-ghost:hover:not(:disabled) { background: var(--color-primary-light); }
+.btn-small { height: 32px; padding: 0 var(--space-3); font-size: var(--text-xs); }
+@media (pointer: coarse) { .btn { height: 44px; } }
+
+/* ---------- Card ---------- */
+.card {
+  background: var(--color-surface);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  padding: var(--space-5);
+}
+.card-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+.card-title { margin: 0; font-size: var(--text-lg); }
+
+/* ---------- Status badge ---------- */
+.badge {
+  display: inline-block;
+  padding: 2px var(--space-3);
+  border-radius: var(--radius-pill);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.badge-success { color: var(--color-success); background: var(--color-success-bg); }
+.badge-info    { color: var(--color-info);    background: var(--color-info-bg); }
+.badge-warning { color: var(--color-warning); background: var(--color-warning-bg); }
+.badge-danger  { color: var(--color-danger);  background: var(--color-danger-bg); }
+.badge-neutral { color: var(--color-neutral); background: var(--color-neutral-bg); }
+
+/* ---------- Stat card (KPI) ---------- */
+.stat-card { display: flex; align-items: center; gap: var(--space-4); }
+.stat-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  font-weight: 700;
+}
+.stat-icon-primary   { background: var(--color-primary-light);   color: var(--color-primary); }
+.stat-icon-accent    { background: var(--color-accent-light);    color: var(--color-primary); }
+.stat-icon-secondary { background: var(--color-secondary-light); color: var(--color-primary); }
+.stat-label { margin: 0; color: var(--color-text-muted); font-size: var(--text-sm); }
+.stat-value { margin: 0; font-size: var(--text-xl); font-weight: 700; color: var(--color-text); }
+
+/* ---------- Form field ---------- */
+.field { display: flex; flex-direction: column; gap: var(--space-1); margin-bottom: var(--space-4); }
+.field label { font-size: var(--text-sm); font-weight: 600; color: var(--color-text); }
+.field input,
+.field select,
+.field textarea {
+  width: 100%;
+  min-height: 40px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-family: inherit;
+  font-size: var(--text-sm);
+}
+.field input:focus,
+.field select:focus,
+.field textarea:focus { outline: 2px solid var(--color-primary); outline-offset: 0; border-color: var(--color-primary); }
+.field-error { margin: 0; color: var(--color-danger); font-size: var(--text-xs); }
+
+/* ---------- Loading / empty / error states ---------- */
+.state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-6) var(--space-4);
+  text-align: center;
+  color: var(--color-text-muted);
+}
+.spinner {
+  width: 32px;
+  height: 32px;
+  border: 3px solid var(--color-primary-light);
+  border-top-color: var(--color-primary);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.error-message {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-danger-bg);
+  color: var(--color-danger);
+  font-size: var(--text-sm);
+}
