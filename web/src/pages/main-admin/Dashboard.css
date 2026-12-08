@@ -1,0 +1,46 @@
+/* Styles for the Main Admin Dashboard only. */
+
+.dashboard { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-5); }
+
+.dashboard-welcome p { margin: 0; }
+.dashboard-greeting {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: var(--text-lg);
+  color: var(--color-primary);
+}
+.dashboard-name { margin: var(--space-1) 0; font-size: var(--text-2xl); }
+
+.dashboard-panels {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: var(--space-4);
+}
+
+.dashboard-status-list,
+.dashboard-stock-list { margin: 0; padding: 0; list-style: none; }
+.dashboard-status-list li,
+.dashboard-stock-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--color-border);
+}
+.dashboard-status-list li:last-child,
+.dashboard-stock-list li:last-child { border-bottom: none; }
+.dashboard-count { font-size: var(--text-lg); font-weight: 700; }
+.dashboard-item-name { font-weight: 600; }
+
+.dashboard-link { font-size: var(--text-sm); font-weight: 600; text-decoration: none; }
+.dashboard-link:hover { text-decoration: underline; }
+
+.dashboard-note {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-primary-light);
+  color: var(--color-text);
+  font-size: var(--text-sm);
+}
