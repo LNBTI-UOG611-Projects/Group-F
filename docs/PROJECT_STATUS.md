@@ -3,7 +3,7 @@
 **Read this first.** It says what exists, what is broken, who fixes what, and what goes into
 `main` next. The leader updates it after every merge to `main`.
 
-Last verified against GitHub: **24 Nov 2026** (by Yasasmi, with an AI-assisted audit)
+Last verified against GitHub: **6 Dec 2026** (by Yasasmi, with an AI-assisted audit)
 
 ---
 
@@ -12,8 +12,8 @@ Last verified against GitHub: **24 Nov 2026** (by Yasasmi, with an AI-assisted a
 | Branch | Owner | What it contains | Merged to main? |
 |---|---|---|---|
 | `main` | Shared | Folder skeleton + README + these docs (M0) | – |
-| `feature/main-admin` | Yasasmi | Firebase config, emulator setup, schema (`database/schema/collections.md`), **M2 complete**: 4 seed scripts aligned with B1–B7 and run with `npm run seed`; inventory API (create/read/update/archive, not yet tested – M5) | No (M2 PR waits for M1) |
-| `feature/sub-admin` | Sunera | Express server, Firebase Admin, auth middleware (`verifyToken`, `authorizeRoles`), `/api/auth/me`, React/Vite web app with a working Firebase login page. M1 in progress (`.idea/` removed, `.gitignore` added) | No |
+| `feature/main-admin` | Yasasmi | Firebase config, emulator setup, schema (`database/schema/collections.md`), **M2 complete**: 4 seed scripts aligned with B1–B7 and run with `npm run seed`; inventory API (create/read/update/archive, not yet tested – M5) | No (M2 PR is next) |
+| `feature/sub-admin` | Sunera | Express server, Firebase Admin, auth middleware (`verifyToken`, `authorizeRoles`), `/api/auth/me`, React/Vite web app with a working Firebase login page. M1 ready for review (P1 and P2 fixed; Firebase config and seeds moved to M2) | No |
 | `feature/customer` | Dulni | A **second** React/Vite app with Login (placeholder), Customer Dashboard, Profile, Service Locations (React state only, no database) | No |
 | `feature/employee` | Sasindi | Flutter starter template (to be removed, we use React Native + Expo) | No |
 
@@ -42,15 +42,15 @@ dependency can be built at the same time.
 | # | Milestone | Owner | Needs first | Done when |
 |---|---|---|---|---|
 | **M0** | Team docs (this file, DECISIONS, DESIGN_SYSTEM, TEAM_WORKFLOW) | Yasasmi | – | Docs on `main`; every member has read them |
-| **M1** | Authentication foundation (backend + web app shell + login) | Sunera | M0 | Server starts; `/api/health` works; login with the 4 emulator test accounts works; `/api/auth/me` returns the right `role`; wrong role gets 403; no `.idea/`; responses use `{success, message, data}` |
-| **M2** | Database foundation (aligned seeds + schema docs) | Yasasmi | M1 | All seeds follow `docs/DECISIONS.md` B1–B7; seeds run cleanly on the emulator; Emulator UI shows correct data; MySQL doc labelled superseded |
+| **M1** | Authentication foundation (backend + web app shell + login) | Sunera | M2 | Server starts; `/api/health` works; login with the 4 emulator test accounts works; `/api/auth/me` returns the right `role`; wrong role gets 403; no `.idea/`; responses use `{success, message, data}` |
+| **M2** | Database foundation (Firebase emulator config + aligned seeds + schema docs) | Yasasmi | M0 | All seeds follow `docs/DECISIONS.md` B1–B7; seeds run cleanly on the emulator; Emulator UI shows correct data; MySQL doc labelled superseded |
 | **M3** | Design system + shared layout + role routing | Yasasmi | M1 | `variables.css`/`global.css` exist; Sidebar, Header, DashboardLayout work and are responsive; each role has a placeholder dashboard route |
 | **M4** | Login connected to roles + restyled | Sunera | M3 | Login uses the official colours; after login the user goes to their role's dashboard; logged-out users can't open dashboards; logout works |
 | **M5** | Inventory API working | Yasasmi | M2 | ES modules; mounted at `/api/inventory`; tested with Postman + emulator (create, list, update, archive, invalid category, archived edit = 409, reserved archive = 409, customer token = 403) |
 | **M6** | Customer pages inside the shared web app | Dulni | M3, M4 | Dulni's Dashboard, Profile and Locations pages live in `web/src/pages/customer/`, use the shared layout and colours, and the second React app is gone |
 | **M7** | Employee mobile app (Expo) running | Sasindi | M0 | Flutter removed; Expo app in `mobile/` opens in Expo Go; uses the official colours; a placeholder login screen |
 
-Proposed order: M0 → M1 → (M2, M3 and M7 in parallel) → M4 → (M5, M6).
+Order (updated 6 Dec): M0 ✅ → M2 → M1 → (M3 and M7 in parallel) → M4 → (M5, M6). M2 goes before M1 because M1's login test needs the emulator config and test accounts from M2.
 
 ## 4. After the fixes – Phase 1 features (each member owns full CRUD)
 
@@ -76,4 +76,4 @@ The university requires substantial CRUD, and every member must do frontend **an
 
 | Date | Milestone | PR | Merged by |
 |---|---|---|---|
-| | | | |
+| 6 Dec 2026 | M0 – Team docs | #2 | Yasasmi |
