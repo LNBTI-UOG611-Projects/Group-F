@@ -68,6 +68,16 @@ function createCategoryRouter(collectionName, options) {
     }
   });
 
+  // PATCH /:id/restore : make an archived category active again
+  router.patch("/:id/restore", async (req, res) => {
+    try {
+      const data = await categories.restore(req.params.id);
+      res.status(200).json({ success: true, message: "Category restored", data });
+    } catch (error) {
+      sendError(res, error, "restore");
+    }
+  });
+
   return router;
 }
 

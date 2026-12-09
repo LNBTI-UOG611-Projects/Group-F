@@ -269,11 +269,43 @@ function createInventoryService(db) {
     };
   }
 
+  // RESTORE: make an archived item active again
+  async function restoreItem(itemId) {
+    if (!itemId || typeof itemId !== "string") {
+      throw new Error("Invalid inventory item ID");
+    }
+
+    const itemRef = db.collection(COLLECTION).doc(itemId);
+
+    await db.runTransaction(async (transaction) => {
+      const existing = await transaction.get(itemRef);
+
+      if (!existing.exists) {
+        throw new Error("Inventory item not found");
+      }
+
+      if (existing.data().status === "active") {
+        throw new Error("Item already active");
+      }
+
+      transaction.update(itemRef, {
+        status: "active",
+        updatedAt: FieldValue.serverTimestamp()
+      });
+    });
+
+    return {
+      id: itemId,
+      message: "Inventory item restored successfully"
+    };
+  }
+
   return {
     getAllItems,
     addItem,
     updateItem,
-    archiveItem
+    archiveItem,
+    restoreItem
   };
 }
 

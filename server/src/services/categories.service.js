@@ -130,5 +130,17 @@ export function createCategoryService(db, collectionName, { hasDescription = fal
     return { id, status: "archived" };
   }
 
-  return { listAll, listActive, create, update, archive };
+  // RESTORE: make an archived category active again
+  async function restore(id) {
+    const ref = collection.doc(id);
+    const existing = await ref.get();
+
+    if (!existing.exists) throw httpError(404, "Category not found");
+    if (existing.data().status === "active") throw httpError(409, "Category is already active");
+
+    await ref.update({ status: "active", updatedAt: FieldValue.serverTimestamp() });
+    return { id, status: "active" };
+  }
+
+  return { listAll, listActive, create, update, archive, restore };
 }

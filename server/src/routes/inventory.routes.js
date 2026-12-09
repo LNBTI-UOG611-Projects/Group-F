@@ -161,4 +161,39 @@ router.patch("/:itemId/archive", async (req, res) => {
   }
 });
 
+// PATCH /api/admin/inventory/:itemId/restore
+router.patch("/:itemId/restore", async (req, res) => {
+  try {
+    const result = await inventory.restoreItem(req.params.itemId);
+
+    return res.status(200).json({
+      success: true,
+      message: result.message,
+      data: { id: result.id, status: "active" },
+    });
+  } catch (error) {
+    const statusMap = {
+      "Invalid inventory item ID": 400,
+      "Inventory item not found": 404,
+      "Item already active": 409,
+    };
+
+    if (Object.prototype.hasOwnProperty.call(statusMap, error.message)) {
+      return res.status(statusMap[error.message]).json({
+        success: false,
+        message: error.message,
+        data: null,
+      });
+    }
+
+    console.error("Inventory restore error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Failed to restore inventory item",
+      data: null,
+    });
+  }
+});
+
 export default router;
