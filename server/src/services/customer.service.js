@@ -1,0 +1,208 @@
+// Owner: Dulni (Customer).
+// All Firestore work for the Customer API: service locations and service requests.
+// Field and status names follow the shared data contract (INTERIM_PLAN section 3).
+import { FieldValue } from "firebase-admin/firestore";
+import { db } from "../config/firebaseAdmin.js";
+
+const LOCATIONS = "serviceLocations";
+const REQUESTS = "serviceRequests";
+const PRIORITIES = ["low", "medium", "high"];
+
+// ---------- Small helpers ----------
+
+// Makes an error that app.js turns into { success: false, message, data: null }
+// with the given HTTP status code (400 = bad input, 404 = not found).
+function httpError(status, message) {
+  const error = new Error(message);
+  error.status = status;
+  return error;
+}
+
+// Turns a Firestore document into a plain object for the JSON reply.
+// Firestore timestamps become ISO text, e.g. "2026-12-09T10:15:00.000Z".
+function toJson(doc) {
+  const data = doc.data();
+  return {
+    id: doc.id,
+    ...data,
+    createdAt: data.createdAt ? data.createdAt.toDate().toISOString() : null,
+    updatedAt: data.updatedAt ? data.updatedAt.toDate().toISOString() : null,
+  };
+}
+
+// Newest first. We sort in JavaScript (not with orderBy) so Firestore
+// needs no extra index (INTERIM_PLAN section 3, "Query tip").
+function newestFirst(a, b) {
+  return (b.createdAt || "").localeCompare(a.createdAt || "");
+}
+
+// Checks that a value is non-empty text and returns it without extra spaces.
+function requiredText(value, fieldName) {
+  if (typeof value !== "string" || !value.trim()) {
+    throw httpError(400, `${fieldName} is required`);
+  }
+  return value.trim();
+}
+
+// Reads one document and checks it belongs to this customer.
+// Another customer's document gets the same "not found" reply,
+// so nobody can find out which IDs exist.
+async function getOwnDoc(collection, id, customerId, notFoundMessage) {
+  const doc = await db.collection(collection).doc(id).get();
+  if (!doc.exists || doc.data().customerId !== customerId) {
+    throw httpError(404, notFoundMessage);
+  }
+  return doc;
+}
+
+// ---------- Service locations ----------
+
+export async function listLocations(customerId) {
+  const snapshot = await db
+    .collection(LOCATIONS)
+    .where("customerId", "==", customerId)
+    .get();
+
+  return snapshot.docs.map(toJson).sort(newestFirst);
+}
+
+export async function createLocation(customerId, body = {}) {
+  const location = {
+    customerId, // always from the login, never from the browser
+    name: requiredText(body.name, "Location name"),
+    addressLine1: requiredText(body.addressLine1, "Address"),
+    city: requiredText(body.city, "City"),
+    contactPerson: requiredText(body.contactPerson, "Contact person"),
+    contactNumber: requiredText(body.contactNumber, "Contact number"),
+    notes: typeof body.notes === "string" ? body.notes.trim() : "",
+    status: "active",
+    createdAt: FieldValue.serverTimestamp(),
+    updatedAt: FieldValue.serverTimestamp(),
+  };
+
+  const ref = await db.collection(LOCATIONS).add(location);
+  return toJson(await ref.get()); // read it back to get the real timestamps
+}
+
+export async function updateLocation(customerId, locationId, body = {}) {
+  const doc = await getOwnDoc(LOCATIONS, locationId, customerId, "Location not found");
+
+  if (doc.data().status === "archived") {
+    throw httpError(400, "Archived locations cannot be edited");
+  }
+
+  // Only these fields can be changed. customerId and status are never taken from the body.
+  const changes = {
+    name: requiredText(body.name, "Location name"),
+    addressLine1: requiredText(body.addressLine1, "Address"),
+    city: requiredText(body.city, "City"),
+    contactPerson: requiredText(body.contactPerson, "Contact person"),
+    contactNumber: requiredText(body.contactNumber, "Contact number"),
+    notes: typeof body.notes === "string" ? body.notes.trim() : "",
+    updatedAt: FieldValue.serverTimestamp(),
+  };
+
+  await doc.ref.update(changes);
+  return toJson(await doc.ref.get());
+}
+
+// We never delete records; archiving hides the location instead.
+export async function archiveLocation(customerId, locationId) {
+  const doc = await getOwnDoc(LOCATIONS, locationId, customerId, "Location not found");
+
+  await doc.ref.update({
+    status: "archived",
+    updatedAt: FieldValue.serverTimestamp(),
+  });
+  return toJson(await doc.ref.get());
+}
+
+// ---------- Service requests ----------
+
+export async function listRequests(customerId) {
+  const snapshot = await db
+    .collection(REQUESTS)
+    .where("customerId", "==", customerId)
+    .get();
+
+  return snapshot.docs.map(toJson).sort(newestFirst);
+}
+
+export async function getRequest(customerId, requestId) {
+  const doc = await getOwnDoc(REQUESTS, requestId, customerId, "Service request not found");
+  return toJson(doc);
+}
+
+export async function createRequest(customerId, body = {}) {
+  const locationId = requiredText(body.locationId, "Service location");
+  const serviceCategoryId = requiredText(body.serviceCategoryId, "Service category");
+  const description = requiredText(body.description, "Description");
+  const priority = body.priority || "medium";
+  const pestCategoryIds = body.pestCategoryIds;
+
+  if (!PRIORITIES.includes(priority)) {
+    throw httpError(400, "Priority must be low, medium or high");
+  }
+
+  if (!Array.isArray(pestCategoryIds) || pestCategoryIds.length === 0) {
+    throw httpError(400, "Select at least one pest type");
+  }
+
+  // The location must be this customer's own, active location.
+  const location = await db.collection(LOCATIONS).doc(locationId).get();
+  if (
+    !location.exists ||
+    location.data().customerId !== customerId ||
+    location.data().status !== "active"
+  ) {
+    throw httpError(400, "Choose one of your active service locations");
+  }
+
+  // The service category must exist and be active (Main Admin manages these).
+  const category = await db.collection("serviceCategories").doc(serviceCategoryId).get();
+  if (!category.exists || category.data().status !== "active") {
+    throw httpError(400, "Unknown service category");
+  }
+
+  // Every pest category must exist and be active.
+  for (const pestId of pestCategoryIds) {
+    const pest =
+      typeof pestId === "string" && pestId
+        ? await db.collection("pestCategories").doc(pestId).get()
+        : null;
+    if (!pest || !pest.exists || pest.data().status !== "active") {
+      throw httpError(400, `Unknown pest type: ${pestId}`);
+    }
+  }
+
+  const request = {
+    customerId, // always from the login, never from the browser
+    locationId,
+    serviceCategoryId,
+    pestCategoryIds,
+    description,
+    priority,
+    status: "pending", // the Sub Admin moves it on from here
+    inspectionId: null, // set by the Sub Admin when an inspection is scheduled
+    createdAt: FieldValue.serverTimestamp(),
+    updatedAt: FieldValue.serverTimestamp(),
+  };
+
+  const ref = await db.collection(REQUESTS).add(request);
+  return toJson(await ref.get());
+}
+
+// A customer can only cancel a request that is still "pending".
+export async function cancelRequest(customerId, requestId) {
+  const doc = await getOwnDoc(REQUESTS, requestId, customerId, "Service request not found");
+
+  if (doc.data().status !== "pending") {
+    throw httpError(400, "Only pending requests can be cancelled");
+  }
+
+  await doc.ref.update({
+    status: "cancelled",
+    updatedAt: FieldValue.serverTimestamp(),
+  });
+  return toJson(await doc.ref.get());
+}
