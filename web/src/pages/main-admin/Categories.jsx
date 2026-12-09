@@ -4,6 +4,7 @@
 //   POST  /api/admin/pest-categories          create { name }
 //   PATCH /api/admin/pest-categories/:id      rename { name }
 //   PATCH /api/admin/pest-categories/:id/archive
+//   PATCH /api/admin/pest-categories/:id/restore
 // (the same four for /api/admin/service-categories, which also have a description)
 import { useEffect, useState } from "react";
 import { api } from "../../services/api";
@@ -136,6 +137,19 @@ function Categories() {
     }
   }
 
+  // RESTORE: make an archived category active again
+  async function handleRestore(category) {
+    setError("");
+    try {
+      await api.patch(`${current.path}/${category.id}/restore`);
+      setCategories((list) =>
+        list.map((c) => (c.id === category.id ? { ...c, status: "active" } : c))
+      );
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
   return (
     <div className="categories-page">
       {/* Switch between the two lists */}
@@ -194,8 +208,8 @@ function Categories() {
 
         {loading ? (
           <LoadingSpinner />
-        ) : categories.length === 0 && !error ? (
-          <EmptyState
+        ) : categories.length === 0 ? (
+          !error && <EmptyState
             message="No categories yet - add your first category."
             action={!formOpen && <Button variant="secondary" onClick={openAddForm}>Add category</Button>}
           />
@@ -227,7 +241,9 @@ function Categories() {
                           </Button>
                         </div>
                       ) : (
-                        <span className="text-muted">No actions</span>
+                        <Button variant="ghost" small onClick={() => handleRestore(category)}>
+                          Restore
+                        </Button>
                       )}
                     </td>
                   </tr>

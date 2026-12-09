@@ -4,6 +4,7 @@
 //   POST  /api/admin/inventory              create { name, itemType, sku, unit, reorderLevel, pestCategoryIds }
 //   PATCH /api/admin/inventory/:id          edit { name, reorderLevel, pestCategoryIds }
 //   PATCH /api/admin/inventory/:id/archive
+//   PATCH /api/admin/inventory/:id/restore
 // and GET /api/categories/pests for the pest checkboxes.
 // Stock quantities are not edited here: they change only through stock movements.
 import { useEffect, useState } from "react";
@@ -159,6 +160,17 @@ function Inventory() {
     }
   }
 
+  // RESTORE: make an archived item active again
+  async function handleRestore(item) {
+    setError("");
+    try {
+      await api.patch(`/api/admin/inventory/${item.id}/restore`);
+      setItems((list) => list.map((i) => (i.id === item.id ? { ...i, status: "active" } : i)));
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
   const lowStockCount = items.filter(isLowStock).length;
 
   return (
@@ -261,8 +273,8 @@ function Inventory() {
 
       {loading ? (
         <LoadingSpinner />
-      ) : items.length === 0 && !error ? (
-        <EmptyState
+      ) : items.length === 0 ? (
+        !error && <EmptyState
           message="No inventory items yet - add your first item."
           action={!formOpen && <Button variant="secondary" onClick={openAddForm}>Add item</Button>}
         />
@@ -307,7 +319,7 @@ function Inventory() {
                         <Button variant="ghost" small onClick={() => handleArchive(item)}>Archive</Button>
                       </div>
                     ) : (
-                      <span className="text-muted">No actions</span>
+                      <Button variant="ghost" small onClick={() => handleRestore(item)}>Restore</Button>
                     )}
                   </td>
                 </tr>
