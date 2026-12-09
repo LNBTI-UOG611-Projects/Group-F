@@ -1,10 +1,14 @@
 import { Navigate, Route, Routes } from "react-router-dom";
+import "./styles/global.css"; // colours, fonts and responsive helpers for every page
 import Login from "./pages/auth/Login";
-import RolePlaceholder from "./pages/auth/RolePlaceholder";
 import ProtectedRoute from "./components/ProtectedRoute";
+import MainAdminRoutes from "./routes/MainAdminRoutes";
+import SubAdminRoutes from "./routes/SubAdminRoutes";
+import CustomerRoutes from "./routes/CustomerRoutes";
+import EmployeeRoutes from "./routes/EmployeeRoutes";
 
-// Minimal routes from Foundation A so login and role redirects can be tested.
-// Foundation B (Yasasmi) replaces the placeholders with each role's route file.
+// The whole web app. Each role's pages live in its own route file (routes/),
+// owned by that member. ProtectedRoute (Foundation A) lets only that role in.
 function App() {
   return (
     <Routes>
@@ -14,7 +18,7 @@ function App() {
         path="/main-admin/*"
         element={
           <ProtectedRoute allowedRoles={["main_admin"]}>
-            <RolePlaceholder />
+            <MainAdminRoutes />
           </ProtectedRoute>
         }
       />
@@ -22,7 +26,7 @@ function App() {
         path="/sub-admin/*"
         element={
           <ProtectedRoute allowedRoles={["sub_admin"]}>
-            <RolePlaceholder />
+            <SubAdminRoutes />
           </ProtectedRoute>
         }
       />
@@ -30,7 +34,7 @@ function App() {
         path="/customer/*"
         element={
           <ProtectedRoute allowedRoles={["customer"]}>
-            <RolePlaceholder />
+            <CustomerRoutes />
           </ProtectedRoute>
         }
       />
@@ -38,7 +42,7 @@ function App() {
         path="/employee/*"
         element={
           <ProtectedRoute allowedRoles={["employee"]}>
-            <RolePlaceholder />
+            <EmployeeRoutes />
           </ProtectedRoute>
         }
       />
