@@ -74,11 +74,17 @@ function RequestDetailPage() {
     setSaving(true);
     try {
       // "2026-12-12T10:00" from the form -> Colombo time for the server
-      await api.post("/api/sub-admin/inspections", {
+      const inspection = await api.post("/api/sub-admin/inspections", {
         requestId: id,
         employeeId,
         scheduledAt: `${when}:00+05:30`,
       });
+      // Show the new status straight away (the reload below confirms it)
+      setRequest((current) => ({
+        ...current,
+        status: "inspection_scheduled",
+        inspectionId: inspection.id,
+      }));
       setSuccess("Inspection scheduled. The employee can now see it.");
       setEmployeeId("");
       setWhen("");
