@@ -5,6 +5,7 @@ import DashboardLayout from "../components/layout/DashboardLayout";
 import PagePlaceholder from "../components/common/PagePlaceholder";
 import ServiceRequestsPage from "../pages/sub-admin/ServiceRequestsPage";
 import RequestDetailPage from "../pages/sub-admin/RequestDetailPage";
+import InspectionsPage from "../pages/sub-admin/InspectionsPage";
 
 // Sidebar menu. "end: true" means the item is active only on that exact address.
 const MENU = [
@@ -20,7 +21,7 @@ function SubAdminRoutes() {
         <Route index element={<PagePlaceholder title="Dashboard" />} />
         <Route path="service-requests" element={<ServiceRequestsPage />} />
         <Route path="service-requests/:id" element={<RequestDetailPage />} />
-        <Route path="inspections" element={<PagePlaceholder title="Inspections" />} />
+        <Route path="inspections" element={<InspectionsPage />} />
         <Route path="*" element={<Navigate to="/sub-admin" replace />} />
       </Route>
     </Routes>
