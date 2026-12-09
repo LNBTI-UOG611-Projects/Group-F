@@ -47,4 +47,41 @@ router.get("/employees", async (req, res) => {
   });
 });
 
+// POST /api/sub-admin/inspections
+// Body: { "requestId": "...", "employeeId": "...", "scheduledAt": "2026-12-12T09:30:00+05:30" }
+router.post("/inspections", async (req, res) => {
+  const inspection = await subAdmin.scheduleInspection(
+    req.body || {},
+    req.user.uid
+  );
+
+  res.status(201).json({
+    success: true,
+    message: "Inspection scheduled",
+    data: inspection,
+  });
+});
+
+// GET /api/sub-admin/inspections   (optional ?status=scheduled)
+router.get("/inspections", async (req, res) => {
+  const inspections = await subAdmin.listInspections(req.query.status);
+
+  res.status(200).json({
+    success: true,
+    message: "Inspections retrieved",
+    data: inspections,
+  });
+});
+
+// PATCH /api/sub-admin/inspections/:id/cancel
+router.patch("/inspections/:id/cancel", async (req, res) => {
+  const inspection = await subAdmin.cancelInspection(req.params.id);
+
+  res.status(200).json({
+    success: true,
+    message: "Inspection cancelled",
+    data: inspection,
+  });
+});
+
 export default router;
