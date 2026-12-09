@@ -3,6 +3,7 @@
 import { Routes, Route, Navigate } from "react-router-dom";
 import DashboardLayout from "../components/layout/DashboardLayout";
 import PagePlaceholder from "../components/common/PagePlaceholder";
+import ServiceRequestsPage from "../pages/sub-admin/ServiceRequestsPage";
 
 // Sidebar menu. "end: true" means the item is active only on that exact address.
 const MENU = [
@@ -16,7 +17,7 @@ function SubAdminRoutes() {
     <Routes>
       <Route element={<DashboardLayout menu={MENU} roleLabel="Sub Admin" />}>
         <Route index element={<PagePlaceholder title="Dashboard" />} />
-        <Route path="service-requests" element={<PagePlaceholder title="Service Requests" />} />
+               <Route path="service-requests" element={<ServiceRequestsPage />} />
         <Route path="inspections" element={<PagePlaceholder title="Inspections" />} />
         <Route path="*" element={<Navigate to="/sub-admin" replace />} />
       </Route>
