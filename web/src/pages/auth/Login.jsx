@@ -1,24 +1,27 @@
-
 import { useState } from "react";
-import {
-  signInWithEmailAndPassword,
-  signOut,
-} from "firebase/auth";
-import { auth } from "../config/firebase";
+import { Navigate, useNavigate } from "react-router-dom";
+import { useAuth } from "../../context/AuthContext";
+import { ROLE_HOME } from "../../config/roles";
 import "./Login.css";
 
 function Login() {
+  const { user, loading: authLoading, login } = useAuth();
+  const navigate = useNavigate();
+
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
   const [loading, setLoading] = useState(false);
+
+  // Already logged in? Go straight to your own pages.
+  if (!authLoading && user) {
+    return <Navigate to={ROLE_HOME[user.role] || "/login"} replace />;
+  }
 
   const handleLogin = async (event) => {
     event.preventDefault();
     setError("");
-    setSuccess("");
 
     if (!email.trim() || !password) {
       setError("Please enter your email and password.");
@@ -28,60 +31,26 @@ function Login() {
     setLoading(true);
 
     try {
-      // 1. Sign in using Firebase Authentication
-      const credential = await signInWithEmailAndPassword(
-        auth,
-        email.trim(),
-        password
-      );
+      // 1. Firebase checks the password, 2. our server checks the role
+      const profile = await login(email.trim(), password);
 
-      // 2. Get Firebase ID token
-      const token = await credential.user.getIdToken();
-
-      // 3. Ask Express to verify the token
-      const response = await fetch(
-        `${import.meta.env.VITE_API_URL}/api/auth/me`,
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        }
-      );
-
-            // Read the backend reply: { success, message, data }
-      const result = await response.json().catch(() => null);
-
-      if (!response.ok || !result?.success) {
-        throw new Error(
-          result?.message || "Backend authentication failed."
-        );
+      // 3. Send each role to its own pages
+      const home = ROLE_HOME[profile.role];
+      if (!home) {
+        throw new Error("Your account has no valid role. Contact the admin.");
       }
-
-      const user = result.data;
-
-      // 4. Check the verified user role
-      if (user.role === "sub_admin") {
-        setSuccess("Login successful! Welcome, Sub Admin.");
-      } else {
-        setSuccess(`Login successful! Role: ${user.role}`);
-      }
-
-      // Dashboard redirection will be added next.
+      navigate(home, { replace: true });
     } catch (err) {
-      // Clear any Firebase session after a failed login
-      // or failed backend authorization.
-      await signOut(auth).catch(() => {});
-
       if (
         err.code === "auth/invalid-credential" ||
         err.code === "auth/user-not-found" ||
         err.code === "auth/wrong-password"
       ) {
         setError("Invalid email or password.");
+      } else if (err.code === "auth/too-many-requests") {
+        setError("Too many attempts. Please wait a few minutes and try again.");
       } else {
-        setError(
-          err.message || "Login failed. Please try again."
-        );
+        setError(err.message || "Login failed. Please try again.");
       }
     } finally {
       setLoading(false);
@@ -98,11 +67,9 @@ function Login() {
         </div>
 
         <h2>Welcome Back</h2>
-        <p className="login-subtitle">
-          Sign in to access your dashboard
-        </p>
+        <p className="login-subtitle">Sign in to access your dashboard</p>
 
-        <form onSubmit={handleLogin}>
+        <form onSubmit={handleLogin} noValidate>
           <label htmlFor="email">Email Address</label>
           <input
             id="email"
@@ -125,14 +92,11 @@ function Login() {
               autoComplete="current-password"
               required
             />
-
             <button
               type="button"
               className="toggle-password"
               onClick={() => setShowPassword(!showPassword)}
-              aria-label={
-                showPassword ? "Hide password" : "Show password"
-              }
+              aria-label={showPassword ? "Hide password" : "Show password"}
             >
               {showPassword ? "Hide" : "Show"}
             </button>
@@ -144,24 +108,12 @@ function Login() {
             </p>
           )}
 
-          {success && (
-            <p role="status" style={{ color: "#1b5e20" }}>
-              {success}
-            </p>
-          )}
-
-          <button
-            type="submit"
-            className="login-button"
-            disabled={loading}
-          >
+          <button type="submit" className="login-button" disabled={loading}>
             {loading ? "Signing In..." : "Sign In"}
           </button>
         </form>
 
-        <p className="login-footer">
-          © 2026 PCI Colombo. All rights reserved.
-        </p>
+        <p className="login-footer">© 2026 PCI Colombo. All rights reserved.</p>
       </div>
     </div>
   );

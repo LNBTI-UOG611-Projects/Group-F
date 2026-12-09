@@ -1,0 +1,45 @@
+/* PCI Colombo design tokens (docs/DESIGN_SYSTEM.md §2).
+   Always use these variables in page CSS, never the hex values. */
+:root {
+  /* Brand */
+  --color-primary: #581C3D;
+  --color-primary-dark: #43142E;      /* hover on primary buttons */
+  --color-primary-light: #F3E8EE;     /* tinted backgrounds, icon circles */
+  --color-accent: #B49A55;
+  --color-accent-light: #F5EFE0;
+  --color-secondary: #C65B91;
+  --color-secondary-light: #F9E8F1;
+
+  /* Neutrals */
+  --color-background: #F5F3F5;
+  --color-surface: #FFFFFF;           /* cards, tables, header */
+  --color-text: #24212A;
+  --color-text-muted: #6E6873;
+  --color-border: #E6E1E6;
+  --color-on-primary: #FFFFFF;        /* text on burgundy */
+
+  /* Status (badges, alerts): text colour + light background */
+  --color-success: #276B43;   --color-success-bg: #E6F4EC;   /* Completed, Active, Approved */
+  --color-info: #2F62C9;      --color-info-bg: #E7EEFB;      /* Scheduled, In progress */
+  --color-warning: #8A5A0E;   --color-warning-bg: #FCF1DD;   /* Pending, Low stock */
+  --color-danger: #B3261E;    --color-danger-bg: #FBE7E6;    /* Cancelled, Rejected, Errors */
+  --color-neutral: #6E6873;   --color-neutral-bg: #EFECEF;   /* Archived, Draft */
+
+  /* Typography */
+  --font-body: "Inter", "Segoe UI", Arial, sans-serif;
+  --font-display: "Playfair Display", Georgia, serif;   /* greeting headings only */
+  --text-xs: 12px;  --text-sm: 14px;  --text-md: 16px;
+  --text-lg: 20px;  --text-xl: 24px;  --text-2xl: 32px;
+
+  /* Spacing */
+  --space-1: 4px;  --space-2: 8px;  --space-3: 12px;
+  --space-4: 16px; --space-5: 24px; --space-6: 32px;
+
+  /* Shape */
+  --radius-sm: 6px;  --radius-md: 10px;  --radius-lg: 16px;  --radius-pill: 999px;
+  --shadow-card: 0 2px 8px rgba(36, 33, 42, 0.06);
+
+  /* Layout */
+  --sidebar-width: 245px;
+  --header-height: 64px;
+}
