@@ -59,3 +59,45 @@
   color: var(--color-danger);
   font-weight: 600;
 }
+
+
+/* ---------- Request detail page ---------- */
+.sa-back {
+  display: inline-block;
+  margin-bottom: var(--space-4);
+}
+
+.sa-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
+}
+
+.sa-details {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+.sa-details dt {
+  color: var(--color-text-muted);
+}
+
+.sa-details dd {
+  margin: 0;
+}
+
+.sa-form {
+  max-width: 420px;
+}
+
+.sa-success {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-success-bg);
+  color: var(--color-success);
+  font-size: var(--text-sm);
+}
