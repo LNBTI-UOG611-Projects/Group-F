@@ -1,0 +1,153 @@
+/* Official colours (docs/DESIGN_SYSTEM.md).
+   var(--name, fallback): uses Yasasmi's design tokens once Foundation B
+   adds styles/variables.css, and the fallback colour until then. */
+
+.login-page {
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: var(--color-background, #F5F3F5);
+  font-family: var(--font-body, "Inter", "Segoe UI", Arial, sans-serif);
+  color: var(--color-text, #24212A);
+  padding: 20px;
+}
+
+.login-card {
+  background: var(--color-surface, #FFFFFF);
+  padding: 40px;
+  border-radius: var(--radius-lg, 16px);
+  width: 100%;
+  max-width: 420px;
+  box-shadow: 0 10px 30px rgba(36, 33, 42, 0.08);
+}
+
+.login-brand {
+  text-align: center;
+  margin-bottom: 30px;
+}
+
+.brand-symbol {
+  background: var(--color-primary, #581C3D);
+  color: var(--color-on-primary, #FFFFFF);
+  width: 65px;
+  height: 65px;
+  border-radius: var(--radius-lg, 16px);
+  border-bottom: 4px solid var(--color-accent, #B49A55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  font-weight: 700;
+  margin: 0 auto 12px;
+}
+
+.login-brand h1 {
+  color: var(--color-primary, #581C3D);
+  font-size: 25px;
+  margin: 8px 0;
+}
+
+.login-brand p {
+  font-size: 13px;
+  color: var(--color-text-muted, #6E6873);
+}
+
+.login-card h2 {
+  font-size: 23px;
+  margin-bottom: 5px;
+  color: var(--color-text, #24212A);
+}
+
+.login-subtitle {
+  color: var(--color-text-muted, #6E6873);
+  font-size: 14px;
+  margin-bottom: 25px;
+}
+
+.login-card label {
+  display: block;
+  margin: 15px 0 7px;
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--color-text, #24212A);
+}
+
+.login-card input {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid var(--color-border, #E6E1E6);
+  border-radius: var(--radius-sm, 6px);
+  background: var(--color-background, #F5F3F5);
+  font-size: 14px;
+}
+
+.login-card input:focus {
+  outline: 2px solid var(--color-primary, #581C3D);
+  border-color: transparent;
+  background: var(--color-surface, #FFFFFF);
+}
+
+.password-container {
+  position: relative;
+}
+
+.password-container input {
+  padding-right: 65px;
+}
+
+.toggle-password {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  border: none;
+  background: transparent;
+  color: var(--color-primary, #581C3D);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.login-error {
+  color: var(--color-danger, #B3261E);
+  background: var(--color-danger-bg, #FBE7E6);
+  border-radius: var(--radius-sm, 6px);
+  padding: 10px 12px;
+  font-size: 13px;
+  margin-top: 15px;
+}
+
+.login-button {
+  margin-top: 24px;
+  width: 100%;
+  padding: 13px;
+  background: var(--color-primary, #581C3D);
+  border: none;
+  border-radius: var(--radius-sm, 6px);
+  color: var(--color-on-primary, #FFFFFF);
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.login-button:hover {
+  background: var(--color-primary-dark, #43142E);
+}
+
+.login-button:disabled {
+  opacity: 0.7;
+  cursor: wait;
+}
+
+.login-footer {
+  margin-top: 28px;
+  font-size: 12px;
+  color: var(--color-text-muted, #6E6873);
+  text-align: center;
+}
+
+@media (max-width: 480px) {
+  .login-card {
+    padding: 25px;
+  }
+}
