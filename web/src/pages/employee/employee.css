@@ -1,0 +1,154 @@
+/* Owner: Sasindi (Employee). Styles for the Employee pages. Design tokens only.
+   Lists are cards (not tables) so they are easy to use on a phone in the field. */
+
+/* ---------- Filter dropdown in a card header ---------- */
+.emp-filter {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+}
+
+.emp-filter select {
+  min-height: 36px;
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-family: inherit;
+}
+
+/* ---------- List of cards ---------- */
+.emp-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.emp-item {
+  display: block;
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+a.emp-item:hover {
+  border-color: var(--color-primary);
+  background: var(--color-primary-light);
+}
+
+.emp-item-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.emp-item-date {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-primary);
+}
+
+.emp-item-title {
+  margin: 0 0 var(--space-1);
+  font-weight: 600;
+}
+
+.emp-item p {
+  margin-bottom: var(--space-1);
+}
+
+.emp-item-bottom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.emp-link {
+  color: var(--color-primary);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.emp-link:hover {
+  text-decoration: underline;
+}
+
+.emp-high {
+  color: var(--color-danger);
+  font-weight: 600;
+}
+
+.emp-success {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-success-bg);
+  color: var(--color-success);
+  font-size: var(--text-sm);
+}
+
+/* ---------- Inspection detail page ---------- */
+.emp-back {
+  display: inline-block;
+  margin-bottom: var(--space-4);
+}
+
+.emp-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.emp-details {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+.emp-details dt {
+  color: var(--color-text-muted);
+  font-weight: 600;
+}
+
+.emp-details dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Full-width button for one main action per screen (easy to tap) */
+.emp-full {
+  width: 100%;
+}
+
+.emp-findings {
+  white-space: pre-wrap;
+}
+
+@media (max-width: 639px) {
+  /* On phones, stack the label above the value */
+  .emp-details {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+
+  .emp-details dd {
+    margin-bottom: var(--space-3);
+  }
+}
