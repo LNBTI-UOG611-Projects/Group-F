@@ -3,6 +3,8 @@
 import { Routes, Route, Navigate } from "react-router-dom";
 import DashboardLayout from "../components/layout/DashboardLayout";
 import PagePlaceholder from "../components/common/PagePlaceholder";
+import MyInspectionsPage from "../pages/employee/MyInspectionsPage";
+import InspectionDetailPage from "../pages/employee/InspectionDetailPage";
 
 // Sidebar menu. "end: true" means the item is active only on that exact address.
 const MENU = [
@@ -16,7 +18,8 @@ function EmployeeRoutes() {
     <Routes>
       <Route element={<DashboardLayout menu={MENU} roleLabel="Employee" />}>
         <Route index element={<PagePlaceholder title="Dashboard" />} />
-        <Route path="inspections" element={<PagePlaceholder title="My Inspections" />} />
+        <Route path="inspections" element={<MyInspectionsPage />} />
+        <Route path="inspections/:id" element={<InspectionDetailPage />} />
         <Route path="leave-requests" element={<PagePlaceholder title="Leave" />} />
         <Route path="*" element={<Navigate to="/employee" replace />} />
       </Route>
