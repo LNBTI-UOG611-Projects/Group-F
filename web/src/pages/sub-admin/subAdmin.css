@@ -101,3 +101,14 @@
   color: var(--color-success);
   font-size: var(--text-sm);
 }
+
+
+/* ---------- Dashboard ---------- */
+.sa-welcome {
+  color: var(--color-text-muted);
+  margin-bottom: var(--space-4);
+}
+
+.sa-stats {
+  margin-bottom: var(--space-4);
+}
