@@ -5,6 +5,7 @@ import DashboardLayout from "../components/layout/DashboardLayout";
 import PagePlaceholder from "../components/common/PagePlaceholder";
 import MyInspectionsPage from "../pages/employee/MyInspectionsPage";
 import InspectionDetailPage from "../pages/employee/InspectionDetailPage";
+import LeavePage from "../pages/employee/LeavePage";
 
 // Sidebar menu. "end: true" means the item is active only on that exact address.
 const MENU = [
@@ -20,7 +21,7 @@ function EmployeeRoutes() {
         <Route index element={<PagePlaceholder title="Dashboard" />} />
         <Route path="inspections" element={<MyInspectionsPage />} />
         <Route path="inspections/:id" element={<InspectionDetailPage />} />
-        <Route path="leave-requests" element={<PagePlaceholder title="Leave" />} />
+        <Route path="leave-requests" element={<LeavePage />} />
         <Route path="*" element={<Navigate to="/employee" replace />} />
       </Route>
     </Routes>

@@ -1,0 +1,226 @@
+// Owner: Sasindi (Employee). Leave: request leave, see my requests, cancel a pending one.
+import { useEffect, useState } from "react";
+import { api } from "../../services/api";
+import Card from "../../components/common/Card";
+import Button from "../../components/common/Button";
+import Input from "../../components/common/Input";
+import StatusBadge from "../../components/common/StatusBadge";
+import LoadingSpinner from "../../components/common/LoadingSpinner";
+import EmptyState from "../../components/common/EmptyState";
+import ErrorMessage from "../../components/common/ErrorMessage";
+import { formatDate, formatDateTime, leaveTypeName, todayInColombo } from "./format";
+import "./employee.css";
+
+const LEAVE_TYPES = [
+  { value: "one_day", label: "One day" },
+  { value: "half_day", label: "Half day" },
+  { value: "multiple_days", label: "Multiple days" },
+];
+
+function LeavePage() {
+  // My leave requests
+  const [requests, setRequests] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
+  const [reloadKey, setReloadKey] = useState(0); // +1 = load the list again
+  const [cancellingId, setCancellingId] = useState(null);
+
+  // New request form
+  const [leaveType, setLeaveType] = useState("one_day");
+  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
+  const [reason, setReason] = useState("");
+  const [formErrors, setFormErrors] = useState({});
+  const [submitting, setSubmitting] = useState(false);
+
+  const isMultiple = leaveType === "multiple_days";
+
+  // Load my requests when the page opens and after every change
+  useEffect(() => {
+    let ignore = false;
+
+    async function load() {
+      try {
+        const data = await api.get("/api/employee/leave-requests");
+        if (!ignore) setRequests(data);
+      } catch (err) {
+        if (!ignore) setError(err.message);
+      } finally {
+        if (!ignore) setLoading(false);
+      }
+    }
+
+    load();
+    return () => {
+      ignore = true;
+    };
+  }, [reloadKey]);
+
+  async function handleSubmit(event) {
+    event.preventDefault();
+
+    // Check the form in the browser first (the server checks again)
+    const errors = {};
+    if (!startDate) errors.startDate = "Please choose a date.";
+    if (isMultiple && !endDate) errors.endDate = "Please choose an end date.";
+    if (isMultiple && startDate && endDate && endDate <= startDate) {
+      errors.endDate = "The end date must be after the start date.";
+    }
+    if (!reason.trim()) errors.reason = "Please give a reason.";
+    setFormErrors(errors);
+    if (Object.keys(errors).length > 0) return;
+
+    setSubmitting(true);
+    setError("");
+    setSuccess("");
+    try {
+      // For one day / half day the server sets endDate = startDate
+      await api.post("/api/employee/leave-requests", {
+        leaveType,
+        startDate,
+        ...(isMultiple ? { endDate } : {}),
+        reason,
+      });
+      setSuccess("Leave request sent. The Main Admin will approve or reject it.");
+      setLeaveType("one_day");
+      setStartDate("");
+      setEndDate("");
+      setReason("");
+      setReloadKey((key) => key + 1);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function handleCancel(request) {
+    const sure = window.confirm("Cancel this leave request?");
+    if (!sure) return;
+
+    setCancellingId(request.id);
+    setError("");
+    setSuccess("");
+    try {
+      await api.patch(`/api/employee/leave-requests/${request.id}/cancel`);
+      setSuccess("Leave request cancelled.");
+      setReloadKey((key) => key + 1);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setCancellingId(null);
+    }
+  }
+
+  return (
+    <>
+      <ErrorMessage message={error} />
+      {success && (
+        <p className="emp-success" role="status">
+          {success}
+        </p>
+      )}
+
+      <div className="emp-grid">
+        {/* New leave request */}
+        <Card title="Request leave">
+          <form onSubmit={handleSubmit} noValidate>
+            <div className="field">
+              <label htmlFor="leaveType">Type</label>
+              <select id="leaveType" value={leaveType} onChange={(e) => setLeaveType(e.target.value)}>
+                {LEAVE_TYPES.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <Input
+              id="startDate"
+              type="date"
+              label={isMultiple ? "From" : "Date"}
+              min={todayInColombo()}
+              value={startDate}
+              onChange={(e) => setStartDate(e.target.value)}
+              error={formErrors.startDate}
+            />
+
+            {isMultiple && (
+              <Input
+                id="endDate"
+                type="date"
+                label="To"
+                min={startDate || todayInColombo()}
+                value={endDate}
+                onChange={(e) => setEndDate(e.target.value)}
+                error={formErrors.endDate}
+              />
+            )}
+
+            <div className="field">
+              <label htmlFor="reason">Reason</label>
+              <textarea
+                id="reason"
+                rows={3}
+                maxLength={500}
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+                aria-invalid={formErrors.reason ? "true" : undefined}
+              />
+              {formErrors.reason && <p className="field-error">{formErrors.reason}</p>}
+            </div>
+
+            <Button type="submit" className="emp-full" disabled={submitting}>
+              {submitting ? "Sending..." : "Send leave request"}
+            </Button>
+          </form>
+        </Card>
+
+        {/* My leave requests */}
+        <Card title="My leave requests">
+          {loading ? (
+            <LoadingSpinner text="Loading your leave requests..." />
+          ) : requests.length === 0 ? (
+            !error && <EmptyState message="No leave requests yet." />
+          ) : (
+            <ul className="emp-list">
+              {requests.map((request) => (
+                <li key={request.id} className="emp-item">
+                  <div className="emp-item-top">
+                    <span className="emp-item-date">
+                      {request.startDate === request.endDate
+                        ? formatDate(request.startDate)
+                        : `${formatDate(request.startDate)} – ${formatDate(request.endDate)}`}
+                    </span>
+                    <StatusBadge status={request.status} />
+                  </div>
+
+                  <p className="emp-item-title">{leaveTypeName(request.leaveType)}</p>
+                  <p className="text-muted">{request.reason}</p>
+
+                  <div className="emp-item-bottom">
+                    <span className="text-muted">Sent {formatDateTime(request.createdAt)}</span>
+                    {request.status === "pending" && (
+                      <Button
+                        variant="secondary"
+                        small
+                        disabled={cancellingId === request.id}
+                        onClick={() => handleCancel(request)}
+                      >
+                        {cancellingId === request.id ? "Cancelling..." : "Cancel"}
+                      </Button>
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+      </div>
+    </>
+  );
+}
+
+export default LeavePage;
