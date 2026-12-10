@@ -1,0 +1,34 @@
+/* Responsive helpers (DESIGN_SYSTEM §5).
+   Phone: under 640px · Tablet: 640–1023px · Desktop: 1024px and up */
+
+/* KPI / card grid: as many 220px columns as fit, one column on phones */
+.grid-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--space-4);
+}
+
+/* Wrap every table in this so it scrolls sideways on phones */
+.table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+/* Show/hide by screen size */
+@media (max-width: 1023px) {
+  .desktop-only { display: none !important; }
+}
+
+@media (min-width: 1024px) {
+  .mobile-only { display: none !important; }
+}
+
+/* Touch screens: buttons and inputs at least 44px tall */
+@media (pointer: coarse) {
+  button,
+  input,
+  select,
+  textarea {
+    min-height: 44px;
+  }
+}
