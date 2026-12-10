@@ -2,8 +2,9 @@
 // Only the owner edits this file: add your menu items and pages here.
 import { Routes, Route, Navigate } from "react-router-dom";
 import DashboardLayout from "../components/layout/DashboardLayout";
-import PagePlaceholder from "../components/common/PagePlaceholder";
+import CustomerDashboard from "../pages/customer/CustomerDashboard";
 import ServiceLocations from "../pages/customer/ServiceLocations";
+import ServiceRequests from "../pages/customer/ServiceRequests";
 
 // Sidebar menu. "end: true" means the item is active only on that exact address.
 const MENU = [
@@ -16,9 +17,9 @@ function CustomerRoutes() {
   return (
     <Routes>
       <Route element={<DashboardLayout menu={MENU} roleLabel="Customer" />}>
-        <Route index element={<PagePlaceholder title="Dashboard" />} />
+        <Route index element={<CustomerDashboard />} />
         <Route path="locations" element={<ServiceLocations />} />
-        <Route path="service-requests" element={<PagePlaceholder title="Service Requests" />} />
+        <Route path="service-requests" element={<ServiceRequests />} />
         <Route path="*" element={<Navigate to="/customer" replace />} />
       </Route>
     </Routes>

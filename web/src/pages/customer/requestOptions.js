@@ -42,3 +42,8 @@ export function getPriorityLabel(value) {
 export function getStatusLabel(status) {
   return statusLabels[status] || status;
 }
+
+// Turns an ISO date from the server into local text, e.g. "10/12/2026, 2:15 PM".
+export function formatDateTime(isoText) {
+  return isoText ? new Date(isoText).toLocaleString() : "-";
+}
