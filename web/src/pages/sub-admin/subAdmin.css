@@ -112,3 +112,16 @@
 .sa-stats {
   margin-bottom: var(--space-4);
 }
+
+
+/* Date and time side by side (they stack on narrow screens) */
+.sa-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.sa-row .field {
+  flex: 1 1 160px;
+}
+

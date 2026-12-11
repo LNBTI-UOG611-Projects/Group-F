@@ -27,7 +27,8 @@ function RequestDetailPage() {
 
   // Form fields
   const [employeeId, setEmployeeId] = useState("");
-  const [when, setWhen] = useState("");
+    const [date, setDate] = useState("");
+  const [time, setTime] = useState("");
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
   const [success, setSuccess] = useState("");
@@ -66,8 +67,15 @@ function RequestDetailPage() {
     setFormError("");
     setSuccess("");
 
-    if (!employeeId || !when) {
-      setFormError("Please choose an employee and a date and time.");
+        if (!employeeId || !date || !time) {
+      setFormError("Please choose an employee, a date and a time.");
+      return;
+    }
+
+    // Join the two fields: "2026-12-12" + "10:00" -> "2026-12-12T10:00"
+    const when = `${date}T${time}`;
+    if (when <= toInputValue(new Date())) {
+      setFormError("Please choose a date and time in the future.");
       return;
     }
 
@@ -87,7 +95,8 @@ function RequestDetailPage() {
       }));
       setSuccess("Inspection scheduled. The employee can now see it.");
       setEmployeeId("");
-      setWhen("");
+      setDate("");
+      setTime("");
       setReloadKey((key) => key + 1); // show the new status
     } catch (err) {
       setFormError(err.message);
@@ -183,15 +192,27 @@ function RequestDetailPage() {
               </select>
             </div>
 
-            <div className="field">
-              <label htmlFor="when">Date and time</label>
-              <input
-                id="when"
-                type="datetime-local"
-                value={when}
-                min={toInputValue(new Date())}
-                onChange={(e) => setWhen(e.target.value)}
-              />
+            <div className="sa-row">
+              <div className="field">
+                <label htmlFor="date">Date</label>
+                <input
+                  id="date"
+                  type="date"
+                  value={date}
+                  min={toInputValue(new Date()).slice(0, 10)}
+                  onChange={(e) => setDate(e.target.value)}
+                />
+              </div>
+
+              <div className="field">
+                <label htmlFor="time">Time</label>
+                <input
+                  id="time"
+                  type="time"
+                  value={time}
+                  onChange={(e) => setTime(e.target.value)}
+                />
+              </div>
             </div>
 
             <ErrorMessage message={formError} />
