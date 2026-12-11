@@ -6,6 +6,7 @@ import Dashboard from "../pages/main-admin/Dashboard";
 import Categories from "../pages/main-admin/Categories";
 import Inventory from "../pages/main-admin/Inventory";
 import LeaveRequests from "../pages/main-admin/LeaveRequests";
+import Users from "../pages/main-admin/Users";
 
 // Sidebar menu. "end: true" means the item is active only on that exact address.
 const MENU = [
@@ -13,6 +14,7 @@ const MENU = [
   { label: "Categories", to: "/main-admin/categories" },
   { label: "Inventory", to: "/main-admin/inventory" },
   { label: "Leave Approvals", to: "/main-admin/leave-requests" },
+  { label: "Users", to: "/main-admin/users" },
 ];
 
 function MainAdminRoutes() {
@@ -23,6 +25,7 @@ function MainAdminRoutes() {
         <Route path="categories" element={<Categories />} />
         <Route path="inventory" element={<Inventory />} />
         <Route path="leave-requests" element={<LeaveRequests />} />
+        <Route path="users" element={<Users />} />
         <Route path="*" element={<Navigate to="/main-admin" replace />} />
       </Route>
     </Routes>
