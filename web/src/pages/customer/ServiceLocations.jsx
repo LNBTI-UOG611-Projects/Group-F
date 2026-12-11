@@ -1,6 +1,8 @@
-// Owner: Dulni (Customer). My service locations: list, add, edit and archive.
+// Owner: Dulni (Customer). My service locations: list, add, edit, archive and unarchive.
+// Tabs: Active | Archived (the tab is kept in the address, ?tab=archived)
 // Data comes from my backend: /api/customers/locations (INTERIM_PLAN section 4).
 import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { api } from "../../services/api";
 import Card from "../../components/common/Card";
 import Button from "../../components/common/Button";
@@ -70,6 +72,17 @@ function ServiceLocations() {
   }, [reloadKey]);
 
   const activeLocations = locations.filter((location) => location.status === "active");
+  const archivedLocations = locations.filter((location) => location.status === "archived");
+
+  // Which tab is open comes from the address: /customer/locations?tab=archived
+  const [searchParams, setSearchParams] = useSearchParams();
+  const showingArchived = searchParams.get("tab") === "archived";
+  function showTab(tabId) {
+    setSearchParams(tabId === "archived" ? { tab: "archived" } : {});
+    closeForm(); // an open add/edit form belongs to the Active tab
+    setMessage("");
+    setError("");
+  }
 
   function handleChange(event) {
     setFormData({ ...formData, [event.target.name]: event.target.value });
@@ -128,20 +141,36 @@ function ServiceLocations() {
 
   // Archive (we never delete records), then reload the list
   async function handleArchive(location) {
-    if (!window.confirm(`Archive "${location.name}"? It will no longer appear in your list.`)) {
+    if (!window.confirm(`Archive "${location.name}"? It will move to the Archived tab.`)) {
       return;
     }
     setError("");
     try {
       await api.patch(`/api/customers/locations/${location.id}/archive`);
-      setMessage("Location archived.");
+      setMessage(`"${location.name}" was archived. You can restore it from the Archived tab.`);
       reload();
     } catch (err) {
       setError(err.message);
     }
   }
 
-  const addButton = !showForm && <Button onClick={openAddForm}>+ Add location</Button>;
+  // Unarchive: the location becomes active again and can be used for requests
+  async function handleUnarchive(location) {
+    setError("");
+    try {
+      await api.patch(`/api/customers/locations/${location.id}/unarchive`);
+      setMessage(`"${location.name}" was restored to your active locations.`);
+      reload();
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  // "+ Add location" only on the Active tab
+  const addButton = !showForm && !showingArchived && (
+    <Button onClick={openAddForm}>+ Add location</Button>
+  );
+  const shownLocations = showingArchived ? archivedLocations : activeLocations;
 
   return (
     <div className="cu-page">
@@ -184,14 +213,34 @@ function ServiceLocations() {
         </Card>
       )}
 
-      <Card title="My Locations" actions={addButton}>
+      {/* Tabs */}
+      <div className="cu-tabs" role="tablist" aria-label="Service locations">
+        <button type="button" role="tab" aria-selected={!showingArchived}
+          className={showingArchived ? "cu-tab" : "cu-tab cu-tab-active"} onClick={() => showTab("active")}>
+          Active <span className="cu-tab-count">{activeLocations.length}</span>
+        </button>
+        <button type="button" role="tab" aria-selected={showingArchived}
+          className={showingArchived ? "cu-tab cu-tab-active" : "cu-tab"} onClick={() => showTab("archived")}>
+          Archived <span className="cu-tab-count">{archivedLocations.length}</span>
+        </button>
+      </div>
+
+      <Card title={showingArchived ? "Archived locations" : "My Locations"} actions={addButton}>
         {message && <p className="cu-success" role="status">{message}</p>}
         <ErrorMessage message={error} />
 
         {loading ? (
           <LoadingSpinner text="Loading locations..." />
-        ) : activeLocations.length === 0 ? (
-          !error && <EmptyState message="You have no service locations yet. Add one to request a service." />
+        ) : shownLocations.length === 0 ? (
+          !error && (
+            <EmptyState
+              message={
+                showingArchived
+                  ? "You have no archived locations."
+                  : "You have no active service locations. Add one to request a service."
+              }
+            />
+          )
         ) : (
           <div className="table-wrap">
             <table className="cu-table">
@@ -207,7 +256,7 @@ function ServiceLocations() {
                 </tr>
               </thead>
               <tbody>
-                {activeLocations.map((location) => (
+                {shownLocations.map((location) => (
                   <tr key={location.id}>
                     <td>{location.name}</td>
                     <td>{location.addressLine1}</td>
@@ -227,8 +276,16 @@ function ServiceLocations() {
                     <td><StatusBadge status={location.status} /></td>
                     <td>
                       <div className="cu-row-actions">
-                        <Button variant="secondary" small onClick={() => openEditForm(location)}>Edit</Button>
-                        <Button variant="ghost" small onClick={() => handleArchive(location)}>Archive</Button>
+                        {showingArchived ? (
+                          <Button variant="secondary" small onClick={() => handleUnarchive(location)}>
+                            Unarchive
+                          </Button>
+                        ) : (
+                          <>
+                            <Button variant="secondary" small onClick={() => openEditForm(location)}>Edit</Button>
+                            <Button variant="ghost" small onClick={() => handleArchive(location)}>Archive</Button>
+                          </>
+                        )}
                       </div>
                     </td>
                   </tr>

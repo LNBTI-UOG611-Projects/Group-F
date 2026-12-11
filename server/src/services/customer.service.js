@@ -236,6 +236,21 @@ export async function archiveLocation(customerId, locationId) {
   return toJson(await doc.ref.get());
 }
 
+// Restore an archived location, so it can be used for requests again
+export async function unarchiveLocation(customerId, locationId) {
+  const doc = await getOwnDoc(LOCATIONS, locationId, customerId, "Location not found");
+
+  if (doc.data().status !== "archived") {
+    throw httpError(400, "This location is not archived");
+  }
+
+  await doc.ref.update({
+    status: "active",
+    updatedAt: FieldValue.serverTimestamp(),
+  });
+  return toJson(await doc.ref.get());
+}
+
 // ---------- Service requests ----------
 
 export async function listRequests(customerId) {

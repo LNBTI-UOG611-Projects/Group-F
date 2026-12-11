@@ -71,6 +71,12 @@ router.patch("/locations/:id/archive", async (req, res) => {
   res.status(200).json({ success: true, message: "Location archived", data: location });
 });
 
+// PATCH /api/customers/locations/:id/unarchive  (restore an archived location)
+router.patch("/locations/:id/unarchive", async (req, res) => {
+  const location = await customerService.unarchiveLocation(req.user.customerId, req.params.id);
+  res.status(200).json({ success: true, message: "Location restored", data: location });
+});
+
 // ---------- Service requests ----------
 
 // GET /api/customers/service-requests
