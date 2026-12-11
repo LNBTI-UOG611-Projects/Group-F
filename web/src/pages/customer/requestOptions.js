@@ -111,13 +111,20 @@ function formatClock(hhmm) {
   });
 }
 
-// Preferred dates for the table, e.g. "16 Dec 2026 – 20 Dec 2026"
+// Preferred dates for the table, kept short:
+// "12 Dec 2026", "12–13 Dec 2026", "30 Dec 2026 – 2 Jan 2027"
 export function formatDateRange(request) {
   if (!request.preferredStartDate) return "-";
-  if (request.preferredStartDate === request.preferredEndDate) {
-    return formatDay(request.preferredStartDate);
+  const start = formatDay(request.preferredStartDate);
+  if (request.preferredStartDate === request.preferredEndDate) return start;
+
+  const end = formatDay(request.preferredEndDate);
+  const [startDay, startMonth, startYear] = start.split(" ");
+  const [endDay, endMonth, endYear] = end.split(" ");
+  if (startMonth === endMonth && startYear === endYear) {
+    return `${startDay}–${endDay} ${endMonth} ${endYear}`; // same month
   }
-  return `${formatDay(request.preferredStartDate)} – ${formatDay(request.preferredEndDate)}`;
+  return `${start} – ${end}`;
 }
 
 // Preferred time for the table, e.g. "1:00 PM – 4:30 PM"
@@ -133,3 +140,13 @@ export const REQUEST_TABS = [
   { id: "completed", label: "Completed", statuses: ["inspection_completed", "completed"] },
   { id: "cancelled", label: "Cancelled", statuses: ["cancelled"] },
 ];
+
+// Search helper: true when every word typed in the search box appears
+// somewhere in the given texts (upper/lower case doesn't matter).
+// e.g. matchesSearch("rats kandy", ["Fumigation", "Rats, Bed Bugs", "Kandy home"]) -> true
+export function matchesSearch(query, texts) {
+  const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return true;
+  const haystack = texts.filter(Boolean).join(" ").toLowerCase();
+  return words.every((word) => haystack.includes(word));
+}

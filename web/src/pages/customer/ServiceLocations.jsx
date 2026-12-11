@@ -12,6 +12,7 @@ import LoadingSpinner from "../../components/common/LoadingSpinner";
 import EmptyState from "../../components/common/EmptyState";
 import ErrorMessage from "../../components/common/ErrorMessage";
 import LocationMap from "./LocationMap";
+import { matchesSearch } from "./requestOptions";
 import "./customer.css";
 
 // Empty form. Field names follow the data contract (INTERIM_PLAN section 3).
@@ -25,6 +26,9 @@ const emptyForm = {
   latitude: null, // map pin (optional)
   longitude: null,
 };
+
+// Search and filter settings when nothing is filtered
+const noFilters = { search: "", city: "all", pin: "all", sortBy: "name" };
 
 // Link that opens the pin on the OpenStreetMap website
 function mapLink(location) {
@@ -74,12 +78,18 @@ function ServiceLocations() {
   const activeLocations = locations.filter((location) => location.status === "active");
   const archivedLocations = locations.filter((location) => location.status === "archived");
 
+  // Search box, filters and sort order for the list
+  const [filters, setFilters] = useState(noFilters);
+  const [filtersOpen, setFiltersOpen] = useState(false); // phones: show the drop-downs?
+  const changeFilter = (event) => setFilters({ ...filters, [event.target.name]: event.target.value });
+
   // Which tab is open comes from the address: /customer/locations?tab=archived
   const [searchParams, setSearchParams] = useSearchParams();
   const showingArchived = searchParams.get("tab") === "archived";
   function showTab(tabId) {
     setSearchParams(tabId === "archived" ? { tab: "archived" } : {});
     closeForm(); // an open add/edit form belongs to the Active tab
+    setFilters(noFilters); // each tab has its own cities
     setMessage("");
     setError("");
   }
@@ -170,7 +180,26 @@ function ServiceLocations() {
   const addButton = !showForm && !showingArchived && (
     <Button onClick={openAddForm}>+ Add location</Button>
   );
-  const shownLocations = showingArchived ? archivedLocations : activeLocations;
+  // 1. the open tab's locations, 2. search and filters, 3. sort
+  const tabLocations = showingArchived ? archivedLocations : activeLocations;
+  const cities = [...new Set(tabLocations.map((location) => location.city))].sort();
+  const shownLocations = tabLocations
+    .filter((location) =>
+      matchesSearch(filters.search, [location.name, location.addressLine1, location.city, location.contactPerson])
+    )
+    .filter((location) => filters.city === "all" || location.city === filters.city)
+    .filter((location) => {
+      if (filters.pin === "with") return location.latitude != null;
+      if (filters.pin === "without") return location.latitude == null;
+      return true;
+    })
+    .sort((a, b) => {
+      if (filters.sortBy === "newest") return (b.createdAt || "").localeCompare(a.createdAt || "");
+      if (filters.sortBy === "oldest") return (a.createdAt || "").localeCompare(b.createdAt || "");
+      return a.name.localeCompare(b.name); // "name": A to Z
+    });
+  const filtering =
+    filters.search !== "" || filters.city !== "all" || filters.pin !== "all" || filters.sortBy !== "name";
 
   return (
     <div className="cu-page">
@@ -229,9 +258,60 @@ function ServiceLocations() {
         {message && <p className="cu-success" role="status">{message}</p>}
         <ErrorMessage message={error} />
 
+        {!loading && tabLocations.length > 0 && (
+          <>
+            <div className={filtersOpen ? "cu-filters cu-filters-open" : "cu-filters"}>
+              <div className="field cu-filter-search">
+                <label htmlFor="location-search">Search</label>
+                <input id="location-search" type="search" name="search" value={filters.search}
+                  onChange={changeFilter} placeholder="Name, address, city or contact person" />
+              </div>
+              {/* Phones only: the drop-downs fold away behind this button */}
+              <div className="cu-filter-toggle">
+                <Button variant="secondary" small onClick={() => setFiltersOpen(!filtersOpen)}>
+                  {filtersOpen ? "Hide filters" : "Filters"}
+                </Button>
+              </div>
+              <div className="field cu-filter-extra">
+                <label htmlFor="location-city">City</label>
+                <select id="location-city" name="city" value={filters.city} onChange={changeFilter}>
+                  <option value="all">All cities</option>
+                  {cities.map((city) => (
+                    <option key={city} value={city}>{city}</option>
+                  ))}
+                </select>
+              </div>
+              <div className="field cu-filter-extra">
+                <label htmlFor="location-pin">Map pin</label>
+                <select id="location-pin" name="pin" value={filters.pin} onChange={changeFilter}>
+                  <option value="all">Any</option>
+                  <option value="with">With map pin</option>
+                  <option value="without">Without map pin</option>
+                </select>
+              </div>
+              <div className="field cu-filter-extra">
+                <label htmlFor="location-sort">Sort by</label>
+                <select id="location-sort" name="sortBy" value={filters.sortBy} onChange={changeFilter}>
+                  <option value="name">Name (A to Z)</option>
+                  <option value="newest">Newest first</option>
+                  <option value="oldest">Oldest first</option>
+                </select>
+              </div>
+            </div>
+            <div className="cu-filter-summary">
+              <span role="status">
+                Showing {shownLocations.length} of {tabLocations.length} location{tabLocations.length === 1 ? "" : "s"}
+              </span>
+              {filtering && (
+                <Button variant="ghost" small onClick={() => setFilters(noFilters)}>Clear filters</Button>
+              )}
+            </div>
+          </>
+        )}
+
         {loading ? (
           <LoadingSpinner text="Loading locations..." />
-        ) : shownLocations.length === 0 ? (
+        ) : tabLocations.length === 0 ? (
           !error && (
             <EmptyState
               message={
@@ -241,6 +321,8 @@ function ServiceLocations() {
               }
             />
           )
+        ) : shownLocations.length === 0 ? (
+          <EmptyState message="No locations match your search or filters." />
         ) : (
           <div className="table-wrap">
             <table className="cu-table">

@@ -472,3 +472,65 @@
   color: var(--color-primary);
   font-weight: 600;
 }
+
+/* ---------- Search and filters (My Locations and Service Requests) ---------- */
+.cu-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.cu-filters .field {
+  margin-bottom: 0;
+}
+
+.cu-filters label {
+  font-size: var(--text-xs);
+}
+
+/* The search box is wider than the drop-downs on large screens */
+.cu-filter-search {
+  grid-column: span 2;
+}
+
+@media (max-width: 600px) {
+  .cu-filter-search {
+    grid-column: 1 / -1;
+  }
+}
+
+.cu-filter-summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  margin-bottom: var(--space-3);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+/* Phones: only the search box shows; "Filters" opens the drop-downs */
+.cu-filter-toggle {
+  display: none;
+}
+
+@media (max-width: 600px) {
+  .cu-filter-toggle {
+    display: block;
+  }
+  .cu-filters:not(.cu-filters-open) .cu-filter-extra {
+    display: none;
+  }
+}
+
+/* Keep short cells on one line, and stack row buttons to save width */
+.cu-nowrap {
+  white-space: nowrap;
+}
+
+.cu-row-actions-stacked {
+  flex-direction: column;
+  align-items: stretch;
+}

@@ -25,15 +25,36 @@ import {
   getServiceLabel,
   getPestLabels,
   canChangeRequest,
-  formatDateTime,
   formatDateRange,
   formatTimeRange,
   todayText,
+  matchesSearch,
+  statusLabels,
   REQUEST_TABS,
   LOCKED_TITLE,
   LOCKED_MESSAGE,
 } from "./requestOptions";
 import "./customer.css";
+
+// "2026-12-11T06:05:23Z" -> "11 Dec 2026" and "11:35 AM" (two lines in the table)
+const formatDay = (isoText) =>
+  isoText ? new Date(isoText).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "-";
+const formatTime = (isoText) =>
+  isoText ? new Date(isoText).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) : "";
+
+// Search and filter settings when nothing is filtered
+const noFilters = {
+  search: "",
+  locationId: "all",
+  serviceCategoryId: "all",
+  pestId: "all",
+  priority: "all",
+  status: "all",
+  sortBy: "newest",
+};
+
+// Order used for "Priority (high first)"
+const PRIORITY_ORDER = { high: 0, medium: 1, low: 2 };
 
 // Empty form. Field names follow the data contract (INTERIM_PLAN section 3).
 const emptyForm = {
@@ -80,7 +101,15 @@ function ServiceRequests() {
   const [searchParams, setSearchParams] = useSearchParams();
   const tabInAddress = searchParams.get("tab");
   const activeTab = REQUEST_TABS.some((tab) => tab.id === tabInAddress) ? tabInAddress : "active";
-  const showTab = (tabId) => setSearchParams({ tab: tabId });
+  // Search box, filters and sort order for the lists
+  const [filters, setFilters] = useState(noFilters);
+  const [filtersOpen, setFiltersOpen] = useState(false); // phones: show the drop-downs?
+  const changeFilter = (event) => setFilters({ ...filters, [event.target.name]: event.target.value });
+
+  const showTab = (tabId) => {
+    setSearchParams({ tab: tabId });
+    setFilters((current) => ({ ...current, status: "all" })); // each tab has its own statuses
+  };
 
   // Changing reloadKey makes the effect below load everything again
   const [reloadKey, setReloadKey] = useState(0);
@@ -322,6 +351,45 @@ function ServiceRequests() {
     ? requests.filter((request) => currentTab.statuses.includes(request.status))
     : [];
 
+  // Apply the search box and the filters, then sort
+  const shownRequests = tabRequests
+    .filter((request) =>
+      matchesSearch(filters.search, [
+        getServiceLabel(request),
+        getPestLabels(request),
+        getLocationName(request.locationId),
+        request.description,
+        request.floorNumber && `floor ${request.floorNumber}`,
+        getPriorityLabel(request.priority),
+        getStatusLabel(request.status),
+      ])
+    )
+    .filter((request) => filters.locationId === "all" || request.locationId === filters.locationId)
+    .filter((request) => filters.serviceCategoryId === "all" || request.serviceCategoryId === filters.serviceCategoryId)
+    .filter((request) => filters.pestId === "all" || (request.pestCategoryIds || []).includes(filters.pestId))
+    .filter((request) => filters.priority === "all" || request.priority === filters.priority)
+    .filter((request) => filters.status === "all" || request.status === filters.status)
+    .sort((a, b) => {
+      if (filters.sortBy === "oldest") return (a.createdAt || "").localeCompare(b.createdAt || "");
+      if (filters.sortBy === "preferred") {
+        // soonest preferred date first; requests without one go last
+        return (a.preferredStartDate || "9999").localeCompare(b.preferredStartDate || "9999");
+      }
+      if (filters.sortBy === "priority") {
+        return PRIORITY_ORDER[a.priority] - PRIORITY_ORDER[b.priority];
+      }
+      return (b.createdAt || "").localeCompare(a.createdAt || ""); // "newest"
+    });
+  const filtering = Object.keys(noFilters).some((key) => filters[key] !== noFilters[key]);
+
+  // Locations that appear in this tab's requests (archived ones included), A to Z
+  const requestLocationIds = [...new Set(tabRequests.map((request) => request.locationId))].sort(
+    (a, b) => getLocationName(a).localeCompare(getLocationName(b))
+  );
+
+  // Status choices for this tab (only statuses that have a label)
+  const statusChoices = (currentTab.statuses || []).filter((status) => statusLabels[status]);
+
   return (
     <div className="cu-page">
       {showLockedPopup && (
@@ -488,8 +556,93 @@ function ServiceRequests() {
           title={`${currentTab.label} requests`}
           actions={<Button variant="secondary" small onClick={reload}>Refresh</Button>}
         >
+          {tabRequests.length > 0 && (
+            <>
+              <div className={filtersOpen ? "cu-filters cu-filters-open" : "cu-filters"}>
+                <div className="field cu-filter-search">
+                  <label htmlFor="request-search">Search</label>
+                  <input id="request-search" type="search" name="search" value={filters.search}
+                    onChange={changeFilter} placeholder="Service, pest, location or description" />
+                </div>
+                {/* Phones only: the drop-downs fold away behind this button */}
+                <div className="cu-filter-toggle">
+                  <Button variant="secondary" small onClick={() => setFiltersOpen(!filtersOpen)}>
+                    {filtersOpen ? "Hide filters" : "Filters"}
+                  </Button>
+                </div>
+                <div className="field cu-filter-extra">
+                  <label htmlFor="filter-location">Location</label>
+                  <select id="filter-location" name="locationId" value={filters.locationId} onChange={changeFilter}>
+                    <option value="all">All locations</option>
+                    {requestLocationIds.map((locationId) => (
+                      <option key={locationId} value={locationId}>{getLocationName(locationId)}</option>
+                    ))}
+                  </select>
+                </div>
+                <div className="field cu-filter-extra">
+                  <label htmlFor="filter-service">Service category</label>
+                  <select id="filter-service" name="serviceCategoryId" value={filters.serviceCategoryId} onChange={changeFilter}>
+                    <option value="all">All services</option>
+                    {serviceCategories.map((category) => (
+                      <option key={category.id} value={category.id}>{category.name}</option>
+                    ))}
+                  </select>
+                </div>
+                <div className="field cu-filter-extra">
+                  <label htmlFor="filter-pest">Pest type</label>
+                  <select id="filter-pest" name="pestId" value={filters.pestId} onChange={changeFilter}>
+                    <option value="all">All pests</option>
+                    {pestCategories.map((pest) => (
+                      <option key={pest.id} value={pest.id}>{pest.name}</option>
+                    ))}
+                  </select>
+                </div>
+                <div className="field cu-filter-extra">
+                  <label htmlFor="filter-priority">Priority</label>
+                  <select id="filter-priority" name="priority" value={filters.priority} onChange={changeFilter}>
+                    <option value="all">All priorities</option>
+                    {priorityOptions.map((option) => (
+                      <option key={option.value} value={option.value}>{option.label}</option>
+                    ))}
+                  </select>
+                </div>
+                {/* Status only helps on tabs with more than one status (e.g. Active) */}
+                {statusChoices.length > 1 && (
+                  <div className="field cu-filter-extra">
+                    <label htmlFor="filter-status">Status</label>
+                    <select id="filter-status" name="status" value={filters.status} onChange={changeFilter}>
+                      <option value="all">All statuses</option>
+                      {statusChoices.map((status) => (
+                        <option key={status} value={status}>{statusLabels[status]}</option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+                <div className="field cu-filter-extra">
+                  <label htmlFor="filter-sort">Sort by</label>
+                  <select id="filter-sort" name="sortBy" value={filters.sortBy} onChange={changeFilter}>
+                    <option value="newest">Newest first</option>
+                    <option value="oldest">Oldest first</option>
+                    <option value="preferred">Preferred date (soonest)</option>
+                    <option value="priority">Priority (high first)</option>
+                  </select>
+                </div>
+              </div>
+              <div className="cu-filter-summary">
+                <span role="status">
+                  Showing {shownRequests.length} of {tabRequests.length} request{tabRequests.length === 1 ? "" : "s"}
+                </span>
+                {filtering && (
+                  <Button variant="ghost" small onClick={() => setFilters(noFilters)}>Clear filters</Button>
+                )}
+              </div>
+            </>
+          )}
+
           {tabRequests.length === 0 ? (
             <EmptyState message={`You have no ${currentTab.label.toLowerCase()} requests.`} />
+          ) : shownRequests.length === 0 ? (
+            <EmptyState message="No requests match your search or filters." />
           ) : (
             <div className="table-wrap">
               <table className="cu-table">
@@ -500,16 +653,19 @@ function ServiceRequests() {
                     <th>Location</th>
                     <th>Pest type(s)</th>
                     <th>Preferred date &amp; time</th>
-                    <th>Photos</th>
                     <th>Priority</th>
                     <th>Status</th>
                     <th></th>
                   </tr>
                 </thead>
                 <tbody>
-                  {tabRequests.map((request) => (
+                  {shownRequests.map((request) => (
                     <tr key={request.id}>
-                      <td>{formatDateTime(request.createdAt)}</td>
+                      <td className="cu-nowrap">
+                        {formatDay(request.createdAt)}
+                        <br />
+                        <span className="text-muted">{formatTime(request.createdAt)}</span>
+                      </td>
                       <td>{getServiceLabel(request)}</td>
                       <td>
                         {getLocationName(request.locationId)}
@@ -526,28 +682,26 @@ function ServiceRequests() {
                         <br />
                         <span className="text-muted">{formatTimeRange(request)}</span>
                       </td>
-                      <td>
-                        {request.photoCount > 0 ? (
-                          <Button variant="ghost" small onClick={() => setViewingPhotosOf(request.id)}>
-                            View ({request.photoCount})
-                          </Button>
-                        ) : (
-                          <span className="text-muted">-</span>
-                        )}
-                      </td>
                       <td>{getPriorityLabel(request.priority)}</td>
                       <td>
                         <StatusBadge status={request.status} label={getStatusLabel(request.status)} />
                       </td>
                       <td>
-                        {/* Cancelled requests have no buttons. For scheduled ones
-                            the buttons show the pop-up explaining why. */}
-                        {request.status !== "cancelled" && (
-                          <div className="cu-row-actions">
-                            <Button variant="secondary" small onClick={() => startEdit(request)}>Edit</Button>
-                            <Button variant="ghost" small onClick={() => handleCancel(request)}>Cancel</Button>
-                          </div>
-                        )}
+                        {/* Photos (if any), then Edit and Cancel. Cancelled requests
+                            have no Edit/Cancel; for scheduled ones they show the pop-up. */}
+                        <div className="cu-row-actions cu-row-actions-stacked">
+                          {request.photoCount > 0 && (
+                            <Button variant="ghost" small onClick={() => setViewingPhotosOf(request.id)}>
+                              Photos ({request.photoCount})
+                            </Button>
+                          )}
+                          {request.status !== "cancelled" && (
+                            <>
+                              <Button variant="secondary" small onClick={() => startEdit(request)}>Edit</Button>
+                              <Button variant="ghost" small onClick={() => handleCancel(request)}>Cancel</Button>
+                            </>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   ))}
