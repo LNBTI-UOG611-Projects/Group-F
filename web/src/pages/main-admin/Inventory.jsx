@@ -5,6 +5,8 @@
 //   PATCH /api/admin/inventory/:id          edit { name, reorderLevel, pestCategoryIds }
 //   PATCH /api/admin/inventory/:id/archive
 //   PATCH /api/admin/inventory/:id/restore
+//   PATCH /api/admin/inventory/:id/approve   (chemicals waiting for review)
+// Receiving and issuing stock happens in StockPanel.jsx.
 // and GET /api/categories/pests for the pest checkboxes.
 // Stock quantities are not edited here: they change only through stock movements.
 import { useEffect, useState } from "react";
@@ -16,6 +18,7 @@ import StatusBadge from "../../components/common/StatusBadge";
 import LoadingSpinner from "../../components/common/LoadingSpinner";
 import EmptyState from "../../components/common/EmptyState";
 import ErrorMessage from "../../components/common/ErrorMessage";
+import StockPanel from "./StockPanel";
 import "./Inventory.css";
 
 const ITEM_TYPES = {
@@ -48,6 +51,7 @@ function Inventory() {
   const [form, setForm] = useState(EMPTY_FORM);
   const [formError, setFormError] = useState("");
   const [saving, setSaving] = useState(false);
+  const [stockItemId, setStockItemId] = useState(null); // item whose stock panel is open
 
   // READ: load the items and the pest categories together when the page opens
   useEffect(() => {
@@ -171,6 +175,24 @@ function Inventory() {
     }
   }
 
+  // APPROVE: a chemical waiting for review
+  async function handleApprove(item) {
+    if (!window.confirm(`Approve "${item.name}" for use?`)) return;
+    setError("");
+    try {
+      await api.patch(`/api/admin/inventory/${item.id}/approve`);
+      setItems((list) => list.map((i) => (i.id === item.id ? { ...i, approvalStatus: "approved" } : i)));
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  // Called by StockPanel after stock is received or issued
+  function handleStockChange(itemId, quantityAfter) {
+    setItems((list) => list.map((i) => (i.id === itemId ? { ...i, quantityOnHand: quantityAfter } : i)));
+  }
+
+  const stockItem = items.find((i) => i.id === stockItemId);
   const lowStockCount = items.filter(isLowStock).length;
 
   return (
@@ -269,6 +291,15 @@ function Inventory() {
         </form>
       )}
 
+      {stockItem && (
+        <StockPanel
+          key={stockItem.id}
+          item={stockItem}
+          onClose={() => setStockItemId(null)}
+          onStockChange={handleStockChange}
+        />
+      )}
+
       <ErrorMessage message={error} />
 
       {loading ? (
@@ -316,6 +347,10 @@ function Inventory() {
                     {item.status === "active" ? (
                       <div className="inventory-actions">
                         <Button variant="secondary" small onClick={() => openEditForm(item)}>Edit</Button>
+                        <Button variant="secondary" small onClick={() => setStockItemId(item.id)}>Stock</Button>
+                        {item.approvalStatus === "pending_review" && (
+                          <Button small onClick={() => handleApprove(item)}>Approve</Button>
+                        )}
                         <Button variant="ghost" small onClick={() => handleArchive(item)}>Archive</Button>
                       </div>
                     ) : (
