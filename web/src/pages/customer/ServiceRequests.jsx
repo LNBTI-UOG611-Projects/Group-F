@@ -1,21 +1,28 @@
-// Owner: Dulni (Customer). Submit a service request and track its status.
+// Owner: Dulni (Customer). Submit, edit and cancel service requests, and track their status.
 // Data comes from my backend: /api/customers/service-requests and /api/customers/locations.
 import { useEffect, useState } from "react";
 import { api } from "../../services/api";
 import Card from "../../components/common/Card";
 import Button from "../../components/common/Button";
+import Input from "../../components/common/Input";
 import StatusBadge from "../../components/common/StatusBadge";
 import LoadingSpinner from "../../components/common/LoadingSpinner";
 import EmptyState from "../../components/common/EmptyState";
 import ErrorMessage from "../../components/common/ErrorMessage";
+import InfoModal from "./InfoModal";
 import {
+  OTHER_ID,
   serviceCategories,
   pestCategories,
   priorityOptions,
-  getNameById,
   getPriorityLabel,
   getStatusLabel,
+  getServiceLabel,
+  getPestLabels,
+  canChangeRequest,
   formatDateTime,
+  LOCKED_TITLE,
+  LOCKED_MESSAGE,
 } from "./requestOptions";
 import "./customer.css";
 
@@ -23,7 +30,9 @@ import "./customer.css";
 const emptyForm = {
   locationId: "",
   serviceCategoryId: "",
+  otherServiceCategory: "", // only used when the category is "Other"
   pestCategoryIds: [],
+  otherPestType: "", // only used when "Other" pest is ticked
   priority: "medium",
   description: "",
 };
@@ -36,7 +45,9 @@ function ServiceRequests() {
   const [message, setMessage] = useState("");
 
   const [formData, setFormData] = useState(emptyForm);
+  const [editingId, setEditingId] = useState(null); // null = new request
   const [saving, setSaving] = useState(false);
+  const [showLockedPopup, setShowLockedPopup] = useState(false);
 
   // Changing reloadKey makes the effect below load everything again
   const [reloadKey, setReloadKey] = useState(0);
@@ -92,8 +103,45 @@ function ServiceRequests() {
     });
   }
 
-  // POST /api/customers/service-requests. The server adds customerId,
-  // status "pending" and the timestamps; we only send the form fields.
+  // Edit: only "pending" requests. Otherwise show the pop-up message.
+  function startEdit(request) {
+    if (!canChangeRequest(request)) {
+      setShowLockedPopup(true);
+      return;
+    }
+    setFormData({
+      locationId: request.locationId,
+      serviceCategoryId: request.serviceCategoryId,
+      otherServiceCategory: request.otherServiceCategory || "",
+      pestCategoryIds: request.pestCategoryIds || [],
+      otherPestType: request.otherPestType || "",
+      priority: request.priority,
+      description: request.description,
+    });
+    setEditingId(request.id);
+    setMessage("");
+    setError("");
+    window.scrollTo({ top: 0, behavior: "smooth" }); // the form is at the top
+  }
+
+  function stopEdit() {
+    setEditingId(null);
+    setFormData(emptyForm);
+  }
+
+  // The server also checks the "pending" rule. If the Sub Admin scheduled
+  // the request a moment ago, it replies with the same message: show the pop-up.
+  function handleServerError(err) {
+    if (err.message === LOCKED_MESSAGE) {
+      setShowLockedPopup(true);
+      stopEdit();
+      reload();
+    } else {
+      setError(err.message);
+    }
+  }
+
+  // New request: POST. Edit: PATCH. The server adds customerId, status and timestamps.
   async function handleSubmit(event) {
     event.preventDefault();
     setMessage("");
@@ -106,19 +154,28 @@ function ServiceRequests() {
     setSaving(true);
     setError("");
     try {
-      await api.post("/api/customers/service-requests", formData);
-      setFormData(emptyForm);
-      setMessage("Your service request has been submitted. Our team will schedule an inspection.");
+      if (editingId) {
+        await api.patch(`/api/customers/service-requests/${editingId}`, formData);
+        setMessage("Your service request has been updated.");
+      } else {
+        await api.post("/api/customers/service-requests", formData);
+        setMessage("Your service request has been submitted. Our team will schedule an inspection.");
+      }
+      stopEdit();
       reload();
     } catch (err) {
-      setError(err.message); // e.g. "Choose one of your active service locations"
+      handleServerError(err); // e.g. "Choose one of your active service locations"
     } finally {
       setSaving(false);
     }
   }
 
-  // PATCH /api/customers/service-requests/:id/cancel (only while "pending")
+  // Cancel: only "pending" requests. Otherwise show the pop-up message.
   async function handleCancel(request) {
+    if (!canChangeRequest(request)) {
+      setShowLockedPopup(true);
+      return;
+    }
     if (!window.confirm("Cancel this service request?")) {
       return;
     }
@@ -127,9 +184,10 @@ function ServiceRequests() {
     try {
       await api.patch(`/api/customers/service-requests/${request.id}/cancel`);
       setMessage("Service request cancelled.");
+      if (editingId === request.id) stopEdit();
       reload();
     } catch (err) {
-      setError(err.message);
+      handleServerError(err);
     }
   }
 
@@ -137,9 +195,20 @@ function ServiceRequests() {
     return <LoadingSpinner text="Loading service requests..." />;
   }
 
+  const otherServiceChosen = formData.serviceCategoryId === OTHER_ID;
+  const otherPestChosen = formData.pestCategoryIds.includes(OTHER_ID);
+
   return (
     <div className="cu-page">
-      <Card title="Create a service request">
+      {showLockedPopup && (
+        <InfoModal
+          title={LOCKED_TITLE}
+          message={LOCKED_MESSAGE}
+          onClose={() => setShowLockedPopup(false)}
+        />
+      )}
+
+      <Card title={editingId ? "Edit service request" : "Create a service request"}>
         {message && <p className="cu-success" role="status">{message}</p>}
         <ErrorMessage message={error} />
 
@@ -172,6 +241,14 @@ function ServiceRequests() {
                 </select>
               </div>
 
+              {otherServiceChosen && (
+                <div className="cu-full">
+                  <Input id="otherServiceCategory" name="otherServiceCategory"
+                    label="Please type the service you need *" placeholder="e.g. Bird netting"
+                    value={formData.otherServiceCategory} onChange={handleChange} required />
+                </div>
+              )}
+
               <div className="cu-full cu-pest-group">
                 <span className="cu-label">Pest type(s) *</span>
                 <div className="cu-pests">
@@ -187,6 +264,14 @@ function ServiceRequests() {
                   ))}
                 </div>
               </div>
+
+              {otherPestChosen && (
+                <div className="cu-full">
+                  <Input id="otherPestType" name="otherPestType"
+                    label="Please type the pest *" placeholder="e.g. Ants"
+                    value={formData.otherPestType} onChange={handleChange} required />
+                </div>
+              )}
 
               <div className="field">
                 <label htmlFor="request-priority">Priority *</label>
@@ -206,8 +291,11 @@ function ServiceRequests() {
             </div>
 
             <div className="cu-form-actions">
+              {editingId && (
+                <Button variant="ghost" onClick={stopEdit} disabled={saving}>Discard changes</Button>
+              )}
               <Button type="submit" disabled={saving}>
-                {saving ? "Submitting..." : "Submit request"}
+                {saving ? "Saving..." : editingId ? "Save changes" : "Submit request"}
               </Button>
             </div>
           </form>
@@ -238,20 +326,21 @@ function ServiceRequests() {
                 {requests.map((request) => (
                   <tr key={request.id}>
                     <td>{formatDateTime(request.createdAt)}</td>
-                    <td>{getNameById(serviceCategories, request.serviceCategoryId)}</td>
+                    <td>{getServiceLabel(request)}</td>
                     <td>{getLocationName(request.locationId)}</td>
-                    <td>
-                      {request.pestCategoryIds
-                        .map((pestId) => getNameById(pestCategories, pestId))
-                        .join(", ")}
-                    </td>
+                    <td>{getPestLabels(request)}</td>
                     <td>{getPriorityLabel(request.priority)}</td>
                     <td>
                       <StatusBadge status={request.status} label={getStatusLabel(request.status)} />
                     </td>
                     <td>
-                      {request.status === "pending" && (
-                        <Button variant="ghost" small onClick={() => handleCancel(request)}>Cancel</Button>
+                      {/* Cancelled requests have no buttons. For scheduled ones
+                          the buttons show the pop-up explaining why. */}
+                      {request.status !== "cancelled" && (
+                        <div className="cu-row-actions">
+                          <Button variant="secondary" small onClick={() => startEdit(request)}>Edit</Button>
+                          <Button variant="ghost" small onClick={() => handleCancel(request)}>Cancel</Button>
+                        </div>
                       )}
                     </td>
                   </tr>

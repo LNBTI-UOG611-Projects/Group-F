@@ -7,6 +7,12 @@ import { db } from "../config/firebaseAdmin.js";
 const LOCATIONS = "serviceLocations";
 const REQUESTS = "serviceRequests";
 const PRIORITIES = ["low", "medium", "high"];
+const OTHER = "other"; // "Other" choice for service category and pest type
+
+// Shown when a customer tries to edit or cancel a request that is no longer "pending"
+const LOCKED_MESSAGE =
+  "This request has already been scheduled, so it can't be edited or cancelled. " +
+  "If you urgently need to cancel it, please contact PCI Colombo directly.";
 
 // ---------- Small helpers ----------
 
@@ -133,7 +139,9 @@ export async function getRequest(customerId, requestId) {
   return toJson(doc);
 }
 
-export async function createRequest(customerId, body = {}) {
+// Checks the request form fields (used for both "submit" and "edit")
+// and returns only the fields we save. Throws a 400 error if something is wrong.
+async function checkRequestFields(customerId, body) {
   const locationId = requiredText(body.locationId, "Service location");
   const serviceCategoryId = requiredText(body.serviceCategoryId, "Service category");
   const description = requiredText(body.description, "Description");
@@ -158,14 +166,24 @@ export async function createRequest(customerId, body = {}) {
     throw httpError(400, "Choose one of your active service locations");
   }
 
-  // The service category must exist and be active (Main Admin manages these).
-  const category = await db.collection("serviceCategories").doc(serviceCategoryId).get();
-  if (!category.exists || category.data().status !== "active") {
-    throw httpError(400, "Unknown service category");
+  // Service category: "other" needs a typed name, anything else must exist and be active.
+  let otherServiceCategory = "";
+  if (serviceCategoryId === OTHER) {
+    otherServiceCategory = requiredText(body.otherServiceCategory, "Other service category");
+  } else {
+    const category = await db.collection("serviceCategories").doc(serviceCategoryId).get();
+    if (!category.exists || category.data().status !== "active") {
+      throw httpError(400, "Unknown service category");
+    }
   }
 
-  // Every pest category must exist and be active.
+  // Pest types: "other" needs a typed name, every other id must exist and be active.
+  let otherPestType = "";
   for (const pestId of pestCategoryIds) {
+    if (pestId === OTHER) {
+      otherPestType = requiredText(body.otherPestType, "Other pest type");
+      continue;
+    }
     const pest =
       typeof pestId === "string" && pestId
         ? await db.collection("pestCategories").doc(pestId).get()
@@ -175,13 +193,33 @@ export async function createRequest(customerId, body = {}) {
     }
   }
 
-  const request = {
-    customerId, // always from the login, never from the browser
+  return {
     locationId,
     serviceCategoryId,
-    pestCategoryIds,
+    otherServiceCategory,
+    pestCategoryIds: [...new Set(pestCategoryIds)], // remove duplicates
+    otherPestType,
     description,
     priority,
+  };
+}
+
+// Only "pending" requests can be edited or cancelled by the customer.
+function checkStillPending(request) {
+  if (request.status === "cancelled") {
+    throw httpError(400, "This request has already been cancelled");
+  }
+  if (request.status !== "pending") {
+    throw httpError(400, LOCKED_MESSAGE);
+  }
+}
+
+export async function createRequest(customerId, body = {}) {
+  const fields = await checkRequestFields(customerId, body);
+
+  const request = {
+    customerId, // always from the login, never from the browser
+    ...fields,
     status: "pending", // the Sub Admin moves it on from here
     inspectionId: null, // set by the Sub Admin when an inspection is scheduled
     createdAt: FieldValue.serverTimestamp(),
@@ -192,13 +230,21 @@ export async function createRequest(customerId, body = {}) {
   return toJson(await ref.get());
 }
 
+// Edit my request (only while it is still "pending")
+export async function updateRequest(customerId, requestId, body = {}) {
+  const doc = await getOwnDoc(REQUESTS, requestId, customerId, "Service request not found");
+  checkStillPending(doc.data());
+
+  const fields = await checkRequestFields(customerId, body);
+  await doc.ref.update({ ...fields, updatedAt: FieldValue.serverTimestamp() });
+  return toJson(await doc.ref.get());
+}
+
 // A customer can only cancel a request that is still "pending".
 export async function cancelRequest(customerId, requestId) {
   const doc = await getOwnDoc(REQUESTS, requestId, customerId, "Service request not found");
 
-  if (doc.data().status !== "pending") {
-    throw httpError(400, "Only pending requests can be cancelled");
-  }
+  checkStillPending(doc.data());
 
   await doc.ref.update({
     status: "cancelled",

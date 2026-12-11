@@ -138,3 +138,37 @@
   font-weight: 600;
   color: var(--color-text);
 }
+
+/* Pop-up message (InfoModal.jsx) */
+.cu-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-4);
+  background: color-mix(in srgb, var(--color-text) 45%, transparent);
+}
+
+.cu-modal {
+  width: 100%;
+  max-width: 440px;
+  padding: var(--space-5);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+}
+
+.cu-modal-title {
+  margin: 0 0 var(--space-3);
+  font-size: var(--text-lg);
+  color: var(--color-primary);
+}
+
+.cu-modal-message {
+  margin: 0 0 var(--space-5);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  color: var(--color-text);
+}

@@ -10,7 +10,7 @@ import StatusBadge from "../../components/common/StatusBadge";
 import LoadingSpinner from "../../components/common/LoadingSpinner";
 import EmptyState from "../../components/common/EmptyState";
 import ErrorMessage from "../../components/common/ErrorMessage";
-import { serviceCategories, getNameById, getStatusLabel, formatDateTime } from "./requestOptions";
+import { getServiceLabel, getStatusLabel, formatDateTime } from "./requestOptions";
 import "./customer.css";
 
 function CustomerDashboard() {
@@ -80,7 +80,7 @@ function CustomerDashboard() {
             {requests.slice(0, 5).map((request) => (
               <li key={request.id}>
                 <span>
-                  <strong>{getNameById(serviceCategories, request.serviceCategoryId)}</strong>
+                  <strong>{getServiceLabel(request)}</strong>
                   <br />
                   <span className="text-muted">{formatDateTime(request.createdAt)}</span>
                 </span>

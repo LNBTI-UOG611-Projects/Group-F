@@ -77,6 +77,16 @@ router.post("/service-requests", async (req, res) => {
   res.status(201).json({ success: true, message: "Service request submitted", data: request });
 });
 
+// PATCH /api/customers/service-requests/:id  (edit, only while "pending")
+router.patch("/service-requests/:id", async (req, res) => {
+  const request = await customerService.updateRequest(
+    req.user.customerId,
+    req.params.id,
+    req.body
+  );
+  res.status(200).json({ success: true, message: "Service request updated", data: request });
+});
+
 // PATCH /api/customers/service-requests/:id/cancel
 router.patch("/service-requests/:id/cancel", async (req, res) => {
   const request = await customerService.cancelRequest(req.user.customerId, req.params.id);
