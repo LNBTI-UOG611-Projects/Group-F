@@ -9,6 +9,7 @@ import StatusBadge from "../../components/common/StatusBadge";
 import LoadingSpinner from "../../components/common/LoadingSpinner";
 import EmptyState from "../../components/common/EmptyState";
 import ErrorMessage from "../../components/common/ErrorMessage";
+import LocationMap from "./LocationMap";
 import "./customer.css";
 
 // Empty form. Field names follow the data contract (INTERIM_PLAN section 3).
@@ -19,7 +20,14 @@ const emptyForm = {
   contactPerson: "",
   contactNumber: "",
   notes: "",
+  latitude: null, // map pin (optional)
+  longitude: null,
 };
+
+// Link that opens the pin on the OpenStreetMap website
+function mapLink(location) {
+  return `https://www.openstreetmap.org/?mlat=${location.latitude}&mlon=${location.longitude}#map=18/${location.latitude}/${location.longitude}`;
+}
 
 function ServiceLocations() {
   const [locations, setLocations] = useState([]);
@@ -82,6 +90,8 @@ function ServiceLocations() {
       contactPerson: location.contactPerson,
       contactNumber: location.contactNumber,
       notes: location.notes || "",
+      latitude: location.latitude ?? null,
+      longitude: location.longitude ?? null,
     });
     setEditingId(location.id);
     setShowForm(true);
@@ -155,6 +165,13 @@ function ServiceLocations() {
                 <Input id="notes" name="notes" label="Notes" placeholder="Optional"
                   value={formData.notes} onChange={handleChange} />
               </div>
+              <div className="cu-full">
+                <LocationMap
+                  latitude={formData.latitude}
+                  longitude={formData.longitude}
+                  onChange={(latitude, longitude) => setFormData((current) => ({ ...current, latitude, longitude }))}
+                />
+              </div>
             </div>
 
             <div className="cu-form-actions">
@@ -184,6 +201,7 @@ function ServiceLocations() {
                   <th>Address</th>
                   <th>City</th>
                   <th>Contact</th>
+                  <th>Map</th>
                   <th>Status</th>
                   <th></th>
                 </tr>
@@ -198,6 +216,13 @@ function ServiceLocations() {
                       {location.contactPerson}
                       <br />
                       <span className="text-muted">{location.contactNumber}</span>
+                    </td>
+                    <td>
+                      {location.latitude != null ? (
+                        <a href={mapLink(location)} target="_blank" rel="noreferrer">View</a>
+                      ) : (
+                        <span className="text-muted">-</span>
+                      )}
                     </td>
                     <td><StatusBadge status={location.status} /></td>
                     <td>

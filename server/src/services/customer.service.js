@@ -6,6 +6,7 @@ import { db } from "../config/firebaseAdmin.js";
 
 const LOCATIONS = "serviceLocations";
 const REQUESTS = "serviceRequests";
+const PHOTOS = "serviceRequestPhotos"; // photos are kept apart so request lists stay small
 const PRIORITIES = ["low", "medium", "high"];
 const OTHER = "other"; // "Other" choice for service category and pest type
 
@@ -61,6 +62,25 @@ async function getOwnDoc(collection, id, customerId, notFoundMessage) {
   return doc;
 }
 
+// Optional map pin: both numbers in range, or both empty (null)
+function checkMapPin(body) {
+  const hasLatitude = body.latitude !== undefined && body.latitude !== null && body.latitude !== "";
+  const hasLongitude = body.longitude !== undefined && body.longitude !== null && body.longitude !== "";
+  if (!hasLatitude && !hasLongitude) {
+    return { latitude: null, longitude: null };
+  }
+  const latitude = Number(body.latitude);
+  const longitude = Number(body.longitude);
+  if (
+    !hasLatitude || !hasLongitude ||
+    !Number.isFinite(latitude) || !Number.isFinite(longitude) ||
+    latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180
+  ) {
+    throw httpError(400, "The map pin is not valid");
+  }
+  return { latitude, longitude };
+}
+
 // ---------- Service locations ----------
 
 export async function listLocations(customerId) {
@@ -81,6 +101,7 @@ export async function createLocation(customerId, body = {}) {
     contactPerson: requiredText(body.contactPerson, "Contact person"),
     contactNumber: requiredText(body.contactNumber, "Contact number"),
     notes: typeof body.notes === "string" ? body.notes.trim() : "",
+    ...checkMapPin(body),
     status: "active",
     createdAt: FieldValue.serverTimestamp(),
     updatedAt: FieldValue.serverTimestamp(),
@@ -105,6 +126,7 @@ export async function updateLocation(customerId, locationId, body = {}) {
     contactPerson: requiredText(body.contactPerson, "Contact person"),
     contactNumber: requiredText(body.contactNumber, "Contact number"),
     notes: typeof body.notes === "string" ? body.notes.trim() : "",
+    ...checkMapPin(body),
     updatedAt: FieldValue.serverTimestamp(),
   };
 
@@ -304,4 +326,94 @@ export async function cancelRequest(customerId, requestId) {
     updatedAt: FieldValue.serverTimestamp(),
   });
   return toJson(await doc.ref.get());
+}
+
+// ---------- Photos of the pest problem (optional, up to 3 per request) ----------
+// Stored in Firestore as base64 text (Firebase Storage needs the paid plan).
+// The browser shrinks each photo first; a Firestore document holds at most 1 MB.
+
+const MAX_PHOTOS = 3;
+const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
+
+// The photo's details without the (big) image data
+function photoInfo(doc) {
+  const data = doc.data();
+  return {
+    id: doc.id,
+    requestId: data.requestId,
+    contentType: data.contentType,
+    sizeBytes: data.sizeBytes,
+    createdAt: data.createdAt ? data.createdAt.toDate().toISOString() : null,
+  };
+}
+
+// Add one photo to my request (only while it is still "pending")
+export async function addRequestPhoto(customerId, requestId, contentType, imageData) {
+  const request = await getOwnDoc(REQUESTS, requestId, customerId, "Service request not found");
+  checkStillPending(request.data());
+
+  const type = (contentType || "").split(";")[0].trim().toLowerCase();
+  if (!PHOTO_TYPES.includes(type) || !Buffer.isBuffer(imageData) || imageData.length === 0) {
+    throw httpError(400, "Please send a JPEG, PNG or WebP photo");
+  }
+
+  const existing = await db.collection(PHOTOS).where("requestId", "==", requestId).get();
+  if (existing.size >= MAX_PHOTOS) {
+    throw httpError(400, `You can add up to ${MAX_PHOTOS} photos to a request`);
+  }
+
+  const ref = await db.collection(PHOTOS).add({
+    requestId,
+    customerId,
+    contentType: type,
+    sizeBytes: imageData.length,
+    data: imageData.toString("base64"),
+    createdAt: FieldValue.serverTimestamp(),
+  });
+
+  // Keep a count on the request, so lists can show "2 photos" without loading them
+  await request.ref.update({ photoCount: FieldValue.increment(1), updatedAt: FieldValue.serverTimestamp() });
+  return photoInfo(await ref.get());
+}
+
+// List the photos of my request (details only, oldest first)
+export async function listRequestPhotos(customerId, requestId) {
+  await getOwnDoc(REQUESTS, requestId, customerId, "Service request not found");
+  const snapshot = await db
+    .collection(PHOTOS)
+    .where("requestId", "==", requestId)
+    .select("requestId", "contentType", "sizeBytes", "createdAt") // skip the image data
+    .get();
+  return snapshot.docs.map(photoInfo).sort((a, b) => (a.createdAt || "").localeCompare(b.createdAt || ""));
+}
+
+// One photo of my request, checked to belong to it
+async function getOwnPhotoDoc(customerId, requestId, photoId) {
+  await getOwnDoc(REQUESTS, requestId, customerId, "Service request not found");
+  const photo = await db.collection(PHOTOS).doc(photoId).get();
+  if (!photo.exists || photo.data().requestId !== requestId || photo.data().customerId !== customerId) {
+    throw httpError(404, "Photo not found");
+  }
+  return photo;
+}
+
+// The image itself, to send back as a picture
+export async function getRequestPhoto(customerId, requestId, photoId) {
+  const photo = await getOwnPhotoDoc(customerId, requestId, photoId);
+  return {
+    contentType: photo.data().contentType,
+    image: Buffer.from(photo.data().data, "base64"),
+  };
+}
+
+// Remove a photo (only while the request is still "pending")
+export async function deleteRequestPhoto(customerId, requestId, photoId) {
+  const photo = await getOwnPhotoDoc(customerId, requestId, photoId);
+  const request = await db.collection(REQUESTS).doc(requestId).get();
+  checkStillPending(request.data());
+
+  // A photo is not a business record, so it is really deleted (not archived)
+  await photo.ref.delete();
+  await request.ref.update({ photoCount: FieldValue.increment(-1), updatedAt: FieldValue.serverTimestamp() });
+  return { id: photoId };
 }

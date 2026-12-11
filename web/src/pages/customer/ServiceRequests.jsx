@@ -1,7 +1,7 @@
 // Owner: Dulni (Customer). Submit, edit and cancel service requests, and track their status.
 // Tabs: New request | Active | Completed | Cancelled (the tab is kept in the address, ?tab=...)
 // Data comes from my backend: /api/customers/service-requests and /api/customers/locations.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { api } from "../../services/api";
 import Card from "../../components/common/Card";
@@ -12,6 +12,9 @@ import LoadingSpinner from "../../components/common/LoadingSpinner";
 import EmptyState from "../../components/common/EmptyState";
 import ErrorMessage from "../../components/common/ErrorMessage";
 import InfoModal from "./InfoModal";
+import PhotoPicker from "./PhotoPicker";
+import PhotoViewer from "./PhotoViewer";
+import { shrinkPhoto, uploadPhoto, listPhotos, loadPhotoUrl, deletePhoto } from "./photoApi";
 import {
   OTHER_ID,
   serviceCategories,
@@ -59,6 +62,19 @@ function ServiceRequests() {
   const [editingId, setEditingId] = useState(null); // null = new request
   const [saving, setSaving] = useState(false);
   const [showLockedPopup, setShowLockedPopup] = useState(false);
+
+  // Photos: new ones chosen in the form, saved ones of the request being edited,
+  // and the request whose photos are open in the viewer
+  const [newPhotos, setNewPhotos] = useState([]);
+  const [savedPhotos, setSavedPhotos] = useState([]); // [{ id, url }]
+  const [viewingPhotosOf, setViewingPhotosOf] = useState(null);
+
+  // Free the saved photos' temporary addresses when leaving the page
+  const savedPhotosRef = useRef([]);
+  useEffect(() => {
+    savedPhotosRef.current = savedPhotos;
+  }, [savedPhotos]);
+  useEffect(() => () => savedPhotosRef.current.forEach((photo) => URL.revokeObjectURL(photo.url)), []);
 
   // Which tab is open comes from the address, e.g. /customer/service-requests?tab=completed
   const [searchParams, setSearchParams] = useSearchParams();
@@ -149,13 +165,51 @@ function ServiceRequests() {
     setEditingId(request.id);
     setMessage("");
     setError("");
+    setNewPhotos([]);
+    loadSavedPhotos(request);
     showTab("new"); // the form is on the "New request" tab
     window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  // When editing: load the photos already on the request, to show them in the form
+  async function loadSavedPhotos(request) {
+    clearSavedPhotos();
+    if (!request.photoCount) return;
+    try {
+      const photos = await listPhotos(request.id);
+      const withUrls = await Promise.all(
+        photos.map(async (photo) => ({ id: photo.id, url: await loadPhotoUrl(request.id, photo.id) }))
+      );
+      setSavedPhotos(withUrls);
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  function clearSavedPhotos() {
+    savedPhotosRef.current.forEach((photo) => URL.revokeObjectURL(photo.url));
+    setSavedPhotos([]);
+  }
+
+  // Delete a saved photo straight away (while editing a pending request)
+  async function handleDeleteSavedPhoto(photoId) {
+    if (!window.confirm("Delete this photo?")) return;
+    try {
+      await deletePhoto(editingId, photoId);
+      const photo = savedPhotos.find((item) => item.id === photoId);
+      if (photo) URL.revokeObjectURL(photo.url);
+      setSavedPhotos(savedPhotos.filter((item) => item.id !== photoId));
+      reload(); // the photo count in the list changes
+    } catch (err) {
+      handleServerError(err);
+    }
   }
 
   function stopEdit() {
     setEditingId(null);
     setFormData(emptyForm);
+    setNewPhotos([]);
+    clearSavedPhotos();
   }
 
   function discardEdit() {
@@ -195,22 +249,41 @@ function ServiceRequests() {
 
     setSaving(true);
     setError("");
+    let saved;
     try {
       if (editingId) {
-        await api.patch(`/api/customers/service-requests/${editingId}`, formData);
-        setMessage("Your service request has been updated.");
+        saved = await api.patch(`/api/customers/service-requests/${editingId}`, formData);
       } else {
-        await api.post("/api/customers/service-requests", formData);
-        setMessage("Your service request has been submitted. Our team will schedule an inspection.");
+        saved = await api.post("/api/customers/service-requests", formData);
       }
-      stopEdit();
-      showTab("active"); // show the saved request in the list
-      reload();
     } catch (err) {
       handleServerError(err); // e.g. "Choose one of your active service locations"
-    } finally {
       setSaving(false);
+      return;
     }
+
+    // The request is saved. Now shrink and upload the new photos, one by one.
+    let photoProblem = "";
+    for (const file of newPhotos) {
+      try {
+        await uploadPhoto(saved.id, await shrinkPhoto(file));
+      } catch (err) {
+        photoProblem = err.message;
+      }
+    }
+
+    setMessage(
+      editingId
+        ? "Your service request has been updated."
+        : "Your service request has been submitted. Our team will schedule an inspection."
+    );
+    if (photoProblem) {
+      setError(`The request was saved, but a photo couldn't be added: ${photoProblem}`);
+    }
+    stopEdit();
+    showTab("active"); // show the saved request in the list
+    reload();
+    setSaving(false);
   }
 
   // Cancel: only "pending" requests. Otherwise show the pop-up message.
@@ -257,6 +330,10 @@ function ServiceRequests() {
           message={LOCKED_MESSAGE}
           onClose={() => setShowLockedPopup(false)}
         />
+      )}
+
+      {viewingPhotosOf && (
+        <PhotoViewer requestId={viewingPhotosOf} onClose={() => setViewingPhotosOf(null)} />
       )}
 
       {/* Tabs */}
@@ -378,6 +455,15 @@ function ServiceRequests() {
                 </div>
               )}
 
+              <div className="cu-full">
+                <PhotoPicker
+                  newFiles={newPhotos}
+                  onNewFilesChange={setNewPhotos}
+                  savedPhotos={savedPhotos}
+                  onDeleteSaved={handleDeleteSavedPhoto}
+                />
+              </div>
+
               <div className="field cu-full">
                 <label htmlFor="request-description">Description *</label>
                 <textarea id="request-description" name="description" rows="4" required
@@ -414,6 +500,7 @@ function ServiceRequests() {
                     <th>Location</th>
                     <th>Pest type(s)</th>
                     <th>Preferred date &amp; time</th>
+                    <th>Photos</th>
                     <th>Priority</th>
                     <th>Status</th>
                     <th></th>
@@ -438,6 +525,15 @@ function ServiceRequests() {
                         {formatDateRange(request)}
                         <br />
                         <span className="text-muted">{formatTimeRange(request)}</span>
+                      </td>
+                      <td>
+                        {request.photoCount > 0 ? (
+                          <Button variant="ghost" small onClick={() => setViewingPhotosOf(request.id)}>
+                            View ({request.photoCount})
+                          </Button>
+                        ) : (
+                          <span className="text-muted">-</span>
+                        )}
                       </td>
                       <td>{getPriorityLabel(request.priority)}</td>
                       <td>

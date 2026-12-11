@@ -1,6 +1,6 @@
 // Owner: Dulni (Customer). Mounted at /api/customers in app.js.
 // Only the owner adds routes to this file.
-import { Router } from "express";
+import express, { Router } from "express";
 import { verifyToken, authorizeRoles } from "../middleware/auth.js";
 import * as customerService from "../services/customer.service.js";
 
@@ -91,6 +91,60 @@ router.patch("/service-requests/:id", async (req, res) => {
 router.patch("/service-requests/:id/cancel", async (req, res) => {
   const request = await customerService.cancelRequest(req.user.customerId, req.params.id);
   res.status(200).json({ success: true, message: "Service request cancelled", data: request });
+});
+
+// ---------- Photos of a service request ----------
+// A photo is sent as the image itself (Content-Type image/jpeg, png or webp),
+// not as JSON, so this route reads the raw bytes (at most 700 KB).
+const readPhoto = express.raw({ type: ["image/jpeg", "image/png", "image/webp"], limit: "700kb" });
+
+// POST /api/customers/service-requests/:id/photos
+router.post("/service-requests/:id/photos", readPhoto, async (req, res) => {
+  const photo = await customerService.addRequestPhoto(
+    req.user.customerId,
+    req.params.id,
+    req.get("Content-Type"),
+    req.body
+  );
+  res.status(201).json({ success: true, message: "Photo added", data: photo });
+});
+
+// GET /api/customers/service-requests/:id/photos  (list, without the images)
+router.get("/service-requests/:id/photos", async (req, res) => {
+  const photos = await customerService.listRequestPhotos(req.user.customerId, req.params.id);
+  res.status(200).json({ success: true, message: "Photos retrieved", data: photos });
+});
+
+// GET /api/customers/service-requests/:id/photos/:photoId  (the image itself)
+router.get("/service-requests/:id/photos/:photoId", async (req, res) => {
+  const photo = await customerService.getRequestPhoto(
+    req.user.customerId,
+    req.params.id,
+    req.params.photoId
+  );
+  res.type(photo.contentType).send(photo.image);
+});
+
+// DELETE /api/customers/service-requests/:id/photos/:photoId
+router.delete("/service-requests/:id/photos/:photoId", async (req, res) => {
+  const result = await customerService.deleteRequestPhoto(
+    req.user.customerId,
+    req.params.id,
+    req.params.photoId
+  );
+  res.status(200).json({ success: true, message: "Photo removed", data: result });
+});
+
+// A photo bigger than 700 KB: reply with a clear message in our standard format
+router.use((err, req, res, next) => {
+  if (err.type === "entity.too.large") {
+    return res.status(413).json({
+      success: false,
+      message: "Each photo must be smaller than 700 KB",
+      data: null,
+    });
+  }
+  next(err);
 });
 
 export default router;
