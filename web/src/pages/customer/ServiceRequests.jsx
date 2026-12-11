@@ -1,6 +1,8 @@
 // Owner: Dulni (Customer). Submit, edit and cancel service requests, and track their status.
+// Tabs: New request | Active | Completed | Cancelled (the tab is kept in the address, ?tab=...)
 // Data comes from my backend: /api/customers/service-requests and /api/customers/locations.
 import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { api } from "../../services/api";
 import Card from "../../components/common/Card";
 import Button from "../../components/common/Button";
@@ -21,6 +23,10 @@ import {
   getPestLabels,
   canChangeRequest,
   formatDateTime,
+  formatDateRange,
+  formatTimeRange,
+  todayText,
+  REQUEST_TABS,
   LOCKED_TITLE,
   LOCKED_MESSAGE,
 } from "./requestOptions";
@@ -29,6 +35,11 @@ import "./customer.css";
 // Empty form. Field names follow the data contract (INTERIM_PLAN section 3).
 const emptyForm = {
   locationId: "",
+  floorNumber: "", // optional
+  preferredStartDate: "", // "YYYY-MM-DD"
+  preferredEndDate: "",
+  preferredTimeFrom: "", // "HH:MM"
+  preferredTimeTo: "",
   serviceCategoryId: "",
   otherServiceCategory: "", // only used when the category is "Other"
   pestCategoryIds: [],
@@ -48,6 +59,12 @@ function ServiceRequests() {
   const [editingId, setEditingId] = useState(null); // null = new request
   const [saving, setSaving] = useState(false);
   const [showLockedPopup, setShowLockedPopup] = useState(false);
+
+  // Which tab is open comes from the address, e.g. /customer/service-requests?tab=completed
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tabInAddress = searchParams.get("tab");
+  const activeTab = REQUEST_TABS.some((tab) => tab.id === tabInAddress) ? tabInAddress : "active";
+  const showTab = (tabId) => setSearchParams({ tab: tabId });
 
   // Changing reloadKey makes the effect below load everything again
   const [reloadKey, setReloadKey] = useState(0);
@@ -90,7 +107,13 @@ function ServiceRequests() {
   }
 
   function handleChange(event) {
-    setFormData({ ...formData, [event.target.name]: event.target.value });
+    const { name, value } = event.target;
+    const changes = { [name]: value };
+    // A new start date after the chosen end date: clear the end date
+    if (name === "preferredStartDate" && formData.preferredEndDate && formData.preferredEndDate < value) {
+      changes.preferredEndDate = "";
+    }
+    setFormData({ ...formData, ...changes });
   }
 
   // Adds the pest ID if it is not ticked yet, removes it if it is
@@ -111,6 +134,11 @@ function ServiceRequests() {
     }
     setFormData({
       locationId: request.locationId,
+      floorNumber: request.floorNumber || "",
+      preferredStartDate: request.preferredStartDate || "",
+      preferredEndDate: request.preferredEndDate || "",
+      preferredTimeFrom: request.preferredTimeFrom || "",
+      preferredTimeTo: request.preferredTimeTo || "",
       serviceCategoryId: request.serviceCategoryId,
       otherServiceCategory: request.otherServiceCategory || "",
       pestCategoryIds: request.pestCategoryIds || [],
@@ -121,12 +149,18 @@ function ServiceRequests() {
     setEditingId(request.id);
     setMessage("");
     setError("");
-    window.scrollTo({ top: 0, behavior: "smooth" }); // the form is at the top
+    showTab("new"); // the form is on the "New request" tab
+    window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   function stopEdit() {
     setEditingId(null);
     setFormData(emptyForm);
+  }
+
+  function discardEdit() {
+    stopEdit();
+    showTab("active");
   }
 
   // The server also checks the "pending" rule. If the Sub Admin scheduled
@@ -150,6 +184,14 @@ function ServiceRequests() {
       setError("Please select at least one pest type.");
       return;
     }
+    if (formData.preferredEndDate < formData.preferredStartDate) {
+      setError("The preferred end date must be on or after the start date.");
+      return;
+    }
+    if (formData.preferredTimeTo <= formData.preferredTimeFrom) {
+      setError("The preferred time 'to' must be later than 'from'.");
+      return;
+    }
 
     setSaving(true);
     setError("");
@@ -162,6 +204,7 @@ function ServiceRequests() {
         setMessage("Your service request has been submitted. Our team will schedule an inspection.");
       }
       stopEdit();
+      showTab("active"); // show the saved request in the list
       reload();
     } catch (err) {
       handleServerError(err); // e.g. "Choose one of your active service locations"
@@ -195,8 +238,16 @@ function ServiceRequests() {
     return <LoadingSpinner text="Loading service requests..." />;
   }
 
+  const today = todayText();
   const otherServiceChosen = formData.serviceCategoryId === OTHER_ID;
   const otherPestChosen = formData.pestCategoryIds.includes(OTHER_ID);
+
+  // Requests shown on the open tab (not used on the "New request" tab)
+  const currentTab = REQUEST_TABS.find((tab) => tab.id === activeTab);
+  const countFor = (tab) => requests.filter((request) => tab.statuses.includes(request.status)).length;
+  const tabRequests = currentTab.statuses
+    ? requests.filter((request) => currentTab.statuses.includes(request.status))
+    : [];
 
   return (
     <div className="cu-page">
@@ -208,10 +259,28 @@ function ServiceRequests() {
         />
       )}
 
-      <Card title={editingId ? "Edit service request" : "Create a service request"}>
-        {message && <p className="cu-success" role="status">{message}</p>}
-        <ErrorMessage message={error} />
+      {/* Tabs */}
+      <div className="cu-tabs" role="tablist" aria-label="Service requests">
+        {REQUEST_TABS.map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            role="tab"
+            aria-selected={activeTab === tab.id}
+            className={activeTab === tab.id ? "cu-tab cu-tab-active" : "cu-tab"}
+            onClick={() => showTab(tab.id)}
+          >
+            {tab.id === "new" && editingId ? "Edit request" : tab.label}
+            {tab.statuses && <span className="cu-tab-count">{countFor(tab)}</span>}
+          </button>
+        ))}
+      </div>
 
+      {message && <p className="cu-success" role="status">{message}</p>}
+      <ErrorMessage message={error} />
+
+      {activeTab === "new" ? (
+        <Card title={editingId ? "Edit service request" : "Create a service request"}>
         {activeLocations.length === 0 ? (
           <EmptyState message="Add an active service location first under My Locations." />
         ) : (
@@ -249,6 +318,42 @@ function ServiceRequests() {
                 </div>
               )}
 
+              <Input id="floorNumber" name="floorNumber" label="Floor number"
+                placeholder="Optional, e.g. Ground or 3" maxLength={20}
+                value={formData.floorNumber} onChange={handleChange} />
+
+              <div className="field">
+                <label htmlFor="request-priority">Priority *</label>
+                <select id="request-priority" name="priority" value={formData.priority} onChange={handleChange}>
+                  {priorityOptions.map((option) => (
+                    <option key={option.value} value={option.value}>{option.label}</option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Calendar pickers: "min" greys out past dates (and end dates before the start) */}
+              <div className="field">
+                <label htmlFor="preferredStartDate">Preferred dates: from *</label>
+                <input type="date" id="preferredStartDate" name="preferredStartDate" required
+                  min={today} value={formData.preferredStartDate} onChange={handleChange} />
+              </div>
+              <div className="field">
+                <label htmlFor="preferredEndDate">Preferred dates: to *</label>
+                <input type="date" id="preferredEndDate" name="preferredEndDate" required
+                  min={formData.preferredStartDate || today} value={formData.preferredEndDate}
+                  onChange={handleChange} />
+              </div>
+              <div className="field">
+                <label htmlFor="preferredTimeFrom">Preferred time: from *</label>
+                <input type="time" id="preferredTimeFrom" name="preferredTimeFrom" required
+                  value={formData.preferredTimeFrom} onChange={handleChange} />
+              </div>
+              <div className="field">
+                <label htmlFor="preferredTimeTo">Preferred time: to *</label>
+                <input type="time" id="preferredTimeTo" name="preferredTimeTo" required
+                  value={formData.preferredTimeTo} onChange={handleChange} />
+              </div>
+
               <div className="cu-full cu-pest-group">
                 <span className="cu-label">Pest type(s) *</span>
                 <div className="cu-pests">
@@ -273,15 +378,6 @@ function ServiceRequests() {
                 </div>
               )}
 
-              <div className="field">
-                <label htmlFor="request-priority">Priority *</label>
-                <select id="request-priority" name="priority" value={formData.priority} onChange={handleChange}>
-                  {priorityOptions.map((option) => (
-                    <option key={option.value} value={option.value}>{option.label}</option>
-                  ))}
-                </select>
-              </div>
-
               <div className="field cu-full">
                 <label htmlFor="request-description">Description *</label>
                 <textarea id="request-description" name="description" rows="4" required
@@ -292,7 +388,7 @@ function ServiceRequests() {
 
             <div className="cu-form-actions">
               {editingId && (
-                <Button variant="ghost" onClick={stopEdit} disabled={saving}>Discard changes</Button>
+                <Button variant="ghost" onClick={discardEdit} disabled={saving}>Discard changes</Button>
               )}
               <Button type="submit" disabled={saving}>
                 {saving ? "Saving..." : editingId ? "Save changes" : "Submit request"}
@@ -300,56 +396,71 @@ function ServiceRequests() {
             </div>
           </form>
         )}
-      </Card>
-
-      <Card
-        title="My service requests"
-        actions={<Button variant="secondary" small onClick={reload}>Refresh</Button>}
-      >
-        {requests.length === 0 ? (
-          <EmptyState message="Your submitted requests will appear here." />
-        ) : (
-          <div className="table-wrap">
-            <table className="cu-table">
-              <thead>
-                <tr>
-                  <th>Submitted</th>
-                  <th>Service</th>
-                  <th>Location</th>
-                  <th>Pest type(s)</th>
-                  <th>Priority</th>
-                  <th>Status</th>
-                  <th></th>
-                </tr>
-              </thead>
-              <tbody>
-                {requests.map((request) => (
-                  <tr key={request.id}>
-                    <td>{formatDateTime(request.createdAt)}</td>
-                    <td>{getServiceLabel(request)}</td>
-                    <td>{getLocationName(request.locationId)}</td>
-                    <td>{getPestLabels(request)}</td>
-                    <td>{getPriorityLabel(request.priority)}</td>
-                    <td>
-                      <StatusBadge status={request.status} label={getStatusLabel(request.status)} />
-                    </td>
-                    <td>
-                      {/* Cancelled requests have no buttons. For scheduled ones
-                          the buttons show the pop-up explaining why. */}
-                      {request.status !== "cancelled" && (
-                        <div className="cu-row-actions">
-                          <Button variant="secondary" small onClick={() => startEdit(request)}>Edit</Button>
-                          <Button variant="ghost" small onClick={() => handleCancel(request)}>Cancel</Button>
-                        </div>
-                      )}
-                    </td>
+        </Card>
+      ) : (
+        <Card
+          title={`${currentTab.label} requests`}
+          actions={<Button variant="secondary" small onClick={reload}>Refresh</Button>}
+        >
+          {tabRequests.length === 0 ? (
+            <EmptyState message={`You have no ${currentTab.label.toLowerCase()} requests.`} />
+          ) : (
+            <div className="table-wrap">
+              <table className="cu-table">
+                <thead>
+                  <tr>
+                    <th>Submitted</th>
+                    <th>Service</th>
+                    <th>Location</th>
+                    <th>Pest type(s)</th>
+                    <th>Preferred date &amp; time</th>
+                    <th>Priority</th>
+                    <th>Status</th>
+                    <th></th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </Card>
+                </thead>
+                <tbody>
+                  {tabRequests.map((request) => (
+                    <tr key={request.id}>
+                      <td>{formatDateTime(request.createdAt)}</td>
+                      <td>{getServiceLabel(request)}</td>
+                      <td>
+                        {getLocationName(request.locationId)}
+                        {request.floorNumber && (
+                          <>
+                            <br />
+                            <span className="text-muted">Floor {request.floorNumber}</span>
+                          </>
+                        )}
+                      </td>
+                      <td>{getPestLabels(request)}</td>
+                      <td>
+                        {formatDateRange(request)}
+                        <br />
+                        <span className="text-muted">{formatTimeRange(request)}</span>
+                      </td>
+                      <td>{getPriorityLabel(request.priority)}</td>
+                      <td>
+                        <StatusBadge status={request.status} label={getStatusLabel(request.status)} />
+                      </td>
+                      <td>
+                        {/* Cancelled requests have no buttons. For scheduled ones
+                            the buttons show the pop-up explaining why. */}
+                        {request.status !== "cancelled" && (
+                          <div className="cu-row-actions">
+                            <Button variant="secondary" small onClick={() => startEdit(request)}>Edit</Button>
+                            <Button variant="ghost" small onClick={() => handleCancel(request)}>Cancel</Button>
+                          </div>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </Card>
+      )}
     </div>
   );
 }

@@ -67,7 +67,13 @@ function CustomerDashboard() {
 
       <Card title="Quick actions">
         <div className="cu-quick-actions">
-          <Button onClick={() => navigate("/customer/service-requests")}>New service request</Button>
+          <Button onClick={() => navigate("/customer/service-requests?tab=new")}>New service request</Button>
+          <Button variant="secondary" onClick={() => navigate("/customer/service-requests?tab=active")}>
+            My active requests
+          </Button>
+          <Button variant="secondary" onClick={() => navigate("/customer/service-requests?tab=completed")}>
+            Completed requests
+          </Button>
           <Button variant="secondary" onClick={() => navigate("/customer/locations")}>Manage my locations</Button>
         </div>
       </Card>

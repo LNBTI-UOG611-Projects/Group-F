@@ -82,3 +82,54 @@ export const LOCKED_TITLE = "This request can't be changed";
 export const LOCKED_MESSAGE =
   "This request has already been scheduled, so it can't be edited or cancelled. " +
   "If you urgently need to cancel it, please contact PCI Colombo directly.";
+
+// Today's date as "YYYY-MM-DD" on this computer, for the date picker's "min"
+// (so past dates are greyed out). The server checks this again.
+export function todayText() {
+  const now = new Date();
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  const day = String(now.getDate()).padStart(2, "0");
+  return `${now.getFullYear()}-${month}-${day}`;
+}
+
+// "2026-12-16" -> "16 Dec 2026"
+function formatDay(ymd) {
+  const [year, month, day] = ymd.split("-").map(Number);
+  return new Date(year, month - 1, day).toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+}
+
+// "13:00" -> "1:00 PM"
+function formatClock(hhmm) {
+  const [hours, minutes] = hhmm.split(":").map(Number);
+  return new Date(2000, 0, 1, hours, minutes).toLocaleTimeString("en-US", {
+    hour: "numeric",
+    minute: "2-digit",
+  });
+}
+
+// Preferred dates for the table, e.g. "16 Dec 2026 – 20 Dec 2026"
+export function formatDateRange(request) {
+  if (!request.preferredStartDate) return "-";
+  if (request.preferredStartDate === request.preferredEndDate) {
+    return formatDay(request.preferredStartDate);
+  }
+  return `${formatDay(request.preferredStartDate)} – ${formatDay(request.preferredEndDate)}`;
+}
+
+// Preferred time for the table, e.g. "1:00 PM – 4:30 PM"
+export function formatTimeRange(request) {
+  if (!request.preferredTimeFrom) return "";
+  return `${formatClock(request.preferredTimeFrom)} – ${formatClock(request.preferredTimeTo)}`;
+}
+
+// Tabs on the Service Requests page and which statuses each one shows
+export const REQUEST_TABS = [
+  { id: "new", label: "New request" },
+  { id: "active", label: "Active", statuses: ["pending", "inspection_scheduled", "in_progress"] },
+  { id: "completed", label: "Completed", statuses: ["inspection_completed", "completed"] },
+  { id: "cancelled", label: "Cancelled", statuses: ["cancelled"] },
+];

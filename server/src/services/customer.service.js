@@ -193,8 +193,16 @@ async function checkRequestFields(customerId, body) {
     }
   }
 
+  // Optional floor number, e.g. "Ground" or "3"
+  const floorNumber = typeof body.floorNumber === "string" ? body.floorNumber.trim() : "";
+  if (floorNumber.length > 20) {
+    throw httpError(400, "Floor number is too long");
+  }
+
   return {
     locationId,
+    floorNumber,
+    ...checkPreferredSlot(body),
     serviceCategoryId,
     otherServiceCategory,
     pestCategoryIds: [...new Set(pestCategoryIds)], // remove duplicates
@@ -202,6 +210,51 @@ async function checkRequestFields(customerId, body) {
     description,
     priority,
   };
+}
+
+// Today's date in Sri Lanka as "YYYY-MM-DD" (en-CA formats dates that way)
+function todayInColombo() {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Colombo" }).format(new Date());
+}
+
+// Checks a "YYYY-MM-DD" date (e.g. "2026-12-16") and returns it
+function requiredDate(value, fieldName) {
+  const text = requiredText(value, fieldName);
+  const date = new Date(`${text}T00:00:00Z`);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(text) || Number.isNaN(date.getTime()) ||
+      date.toISOString().slice(0, 10) !== text) {
+    throw httpError(400, `${fieldName} must be a valid date`);
+  }
+  return text;
+}
+
+// Checks a 24-hour "HH:MM" time (e.g. "13:00") and returns it
+function requiredTime(value, fieldName) {
+  const text = requiredText(value, fieldName);
+  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(text)) {
+    throw httpError(400, `${fieldName} must be a valid time`);
+  }
+  return text;
+}
+
+// Preferred service dates and time period, e.g. 16-20 Dec, 13:00-16:30.
+// Dates are compared as text: "YYYY-MM-DD" sorts in date order.
+function checkPreferredSlot(body) {
+  const preferredStartDate = requiredDate(body.preferredStartDate, "Preferred start date");
+  const preferredEndDate = requiredDate(body.preferredEndDate, "Preferred end date");
+  const preferredTimeFrom = requiredTime(body.preferredTimeFrom, "Preferred time from");
+  const preferredTimeTo = requiredTime(body.preferredTimeTo, "Preferred time to");
+
+  if (preferredStartDate < todayInColombo()) {
+    throw httpError(400, "Preferred dates can't be in the past");
+  }
+  if (preferredEndDate < preferredStartDate) {
+    throw httpError(400, "Preferred end date must be on or after the start date");
+  }
+  if (preferredTimeTo <= preferredTimeFrom) {
+    throw httpError(400, "Preferred time 'to' must be later than 'from'");
+  }
+  return { preferredStartDate, preferredEndDate, preferredTimeFrom, preferredTimeTo };
 }
 
 // Only "pending" requests can be edited or cancelled by the customer.
