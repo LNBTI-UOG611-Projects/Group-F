@@ -6,6 +6,7 @@ import inventoryRouter from "./inventory.routes.js";
 import { pestCategoriesRouter, serviceCategoriesRouter } from "./adminCategories.routes.js";
 import dashboardRouter from "./adminDashboard.routes.js";
 import leaveRequestsRouter from "./adminLeave.routes.js";
+import usersRouter from "./adminUsers.routes.js";
 
 const router = Router();
 
@@ -15,5 +16,6 @@ router.use("/pest-categories", pestCategoriesRouter);         // /api/admin/pest
 router.use("/service-categories", serviceCategoriesRouter);   // /api/admin/service-categories
 router.use("/dashboard", dashboardRouter);                    // /api/admin/dashboard
 router.use("/leave-requests", leaveRequestsRouter);           // /api/admin/leave-requests
+router.use("/users", usersRouter);                            // /api/admin/users
 
 export default router;
