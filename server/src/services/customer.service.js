@@ -81,6 +81,97 @@ function checkMapPin(body) {
   return { latitude, longitude };
 }
 
+// ---------- My profile (customers/{customerId}) ----------
+
+const CUSTOMER_TYPES = ["individual", "organization"];
+const CONTACT_METHODS = ["phone", "email", "whatsapp"];
+
+// A phone number: digits with optional +, spaces or dashes, 7-15 digits in total
+function checkPhone(value, fieldName, required) {
+  const text = typeof value === "string" ? value.trim() : "";
+  if (!text) {
+    if (required) throw httpError(400, `${fieldName} is required`);
+    return "";
+  }
+  const digits = text.replace(/\D/g, "");
+  if (!/^\+?[\d\s-]+$/.test(text) || digits.length < 7 || digits.length > 15) {
+    throw httpError(400, `${fieldName} is not a valid phone number`);
+  }
+  return text;
+}
+
+// Optional text with a maximum length
+function optionalText(value, fieldName, maxLength) {
+  const text = typeof value === "string" ? value.trim() : "";
+  if (text.length > maxLength) throw httpError(400, `${fieldName} is too long`);
+  return text;
+}
+
+// My profile, my email (from the login) and a small summary of my activity
+export async function getProfile(customerId, email) {
+  const doc = await db.collection("customers").doc(customerId).get();
+  if (!doc.exists) {
+    throw httpError(404, "Customer profile not found");
+  }
+
+  const [locations, requests] = await Promise.all([
+    db.collection(LOCATIONS).where("customerId", "==", customerId).get(),
+    db.collection(REQUESTS).where("customerId", "==", customerId).get(),
+  ]);
+  const statuses = requests.docs.map((request) => request.data().status);
+  const count = (list) => statuses.filter((status) => list.includes(status)).length;
+
+  return {
+    ...toJson(doc),
+    email,
+    stats: {
+      activeLocations: locations.docs.filter((location) => location.data().status === "active").length,
+      totalRequests: statuses.length,
+      activeRequests: count(["pending", "inspection_scheduled", "in_progress"]),
+      completedRequests: count(["inspection_completed", "completed"]),
+    },
+  };
+}
+
+// Update my profile. userUid and status can never be changed here.
+export async function updateProfile(customerId, email, body = {}) {
+  const doc = await db.collection("customers").doc(customerId).get();
+  if (!doc.exists) {
+    throw httpError(404, "Customer profile not found");
+  }
+
+  const customerType = body.customerType || "individual";
+  if (!CUSTOMER_TYPES.includes(customerType)) {
+    throw httpError(400, "Customer type must be individual or organization");
+  }
+  const preferredContactMethod = body.preferredContactMethod || "phone";
+  if (!CONTACT_METHODS.includes(preferredContactMethod)) {
+    throw httpError(400, "Preferred contact method must be phone, email or WhatsApp");
+  }
+
+  const displayName = requiredText(body.displayName, "Full name");
+  if (displayName.length > 80) throw httpError(400, "Full name is too long");
+
+  const changes = {
+    displayName,
+    customerType,
+    // An organization needs its name; an individual has none
+    organizationName:
+      customerType === "organization"
+        ? requiredText(body.organizationName, "Organization name")
+        : "",
+    contactPerson: optionalText(body.contactPerson, "Contact person", 80),
+    contactNumber: checkPhone(body.contactNumber, "Contact number", true),
+    alternateNumber: checkPhone(body.alternateNumber, "Alternate number", false),
+    preferredContactMethod,
+    updatedAt: FieldValue.serverTimestamp(),
+  };
+  if (changes.organizationName.length > 120) throw httpError(400, "Organization name is too long");
+
+  await doc.ref.update(changes);
+  return getProfile(customerId, email);
+}
+
 // ---------- Service locations ----------
 
 export async function listLocations(customerId) {

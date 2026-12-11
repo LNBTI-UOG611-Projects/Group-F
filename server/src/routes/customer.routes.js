@@ -27,6 +27,20 @@ router.use((req, res, next) => {
 // Note: if a service function throws an error, Express 5 passes it to the
 // error handler in app.js, which replies { success: false, message, data: null }.
 
+// ---------- My profile ----------
+
+// GET /api/customers/profile
+router.get("/profile", async (req, res) => {
+  const profile = await customerService.getProfile(req.user.customerId, req.user.email);
+  res.status(200).json({ success: true, message: "Profile retrieved", data: profile });
+});
+
+// PATCH /api/customers/profile
+router.patch("/profile", async (req, res) => {
+  const profile = await customerService.updateProfile(req.user.customerId, req.user.email, req.body);
+  res.status(200).json({ success: true, message: "Profile updated", data: profile });
+});
+
 // ---------- Service locations ----------
 
 // GET /api/customers/locations

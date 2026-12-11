@@ -3,6 +3,7 @@
 import { Routes, Route, Navigate } from "react-router-dom";
 import DashboardLayout from "../components/layout/DashboardLayout";
 import CustomerDashboard from "../pages/customer/CustomerDashboard";
+import CustomerProfile from "../pages/customer/CustomerProfile";
 import ServiceLocations from "../pages/customer/ServiceLocations";
 import ServiceRequests from "../pages/customer/ServiceRequests";
 
@@ -11,6 +12,7 @@ const MENU = [
   { label: "Dashboard", to: "/customer", end: true },
   { label: "My Locations", to: "/customer/locations" },
   { label: "Service Requests", to: "/customer/service-requests" },
+  { label: "My Profile", to: "/customer/profile" },
 ];
 
 function CustomerRoutes() {
@@ -20,6 +22,7 @@ function CustomerRoutes() {
         <Route index element={<CustomerDashboard />} />
         <Route path="locations" element={<ServiceLocations />} />
         <Route path="service-requests" element={<ServiceRequests />} />
+        <Route path="profile" element={<CustomerProfile />} />
         <Route path="*" element={<Navigate to="/customer" replace />} />
       </Route>
     </Routes>
