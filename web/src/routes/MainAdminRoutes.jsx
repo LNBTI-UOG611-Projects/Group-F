@@ -2,24 +2,33 @@
 // Only the owner edits this file: add your menu items and pages here.
 import { Routes, Route, Navigate } from "react-router-dom";
 import DashboardLayout from "../components/layout/DashboardLayout";
-import PagePlaceholder from "../components/common/PagePlaceholder";
+import Dashboard from "../pages/main-admin/Dashboard";
+import Categories from "../pages/main-admin/Categories";
+import Inventory from "../pages/main-admin/Inventory";
+import LeaveRequests from "../pages/main-admin/LeaveRequests";
+import Users from "../pages/main-admin/Users";
+import SafetyDocuments from "../pages/main-admin/SafetyDocuments";
 
 // Sidebar menu. "end: true" means the item is active only on that exact address.
 const MENU = [
   { label: "Dashboard", to: "/main-admin", end: true },
   { label: "Categories", to: "/main-admin/categories" },
   { label: "Inventory", to: "/main-admin/inventory" },
+  { label: "Safety Documents", to: "/main-admin/safety-documents" },
   { label: "Leave Approvals", to: "/main-admin/leave-requests" },
+  { label: "Users", to: "/main-admin/users" },
 ];
 
 function MainAdminRoutes() {
   return (
     <Routes>
       <Route element={<DashboardLayout menu={MENU} roleLabel="Main Admin" />}>
-        <Route index element={<PagePlaceholder title="Dashboard" />} />
-        <Route path="categories" element={<PagePlaceholder title="Categories" />} />
-        <Route path="inventory" element={<PagePlaceholder title="Inventory" />} />
-        <Route path="leave-requests" element={<PagePlaceholder title="Leave Approvals" />} />
+        <Route index element={<Dashboard />} />
+        <Route path="categories" element={<Categories />} />
+        <Route path="inventory" element={<Inventory />} />
+        <Route path="safety-documents" element={<SafetyDocuments />} />
+        <Route path="leave-requests" element={<LeaveRequests />} />
+        <Route path="users" element={<Users />} />
         <Route path="*" element={<Navigate to="/main-admin" replace />} />
       </Route>
     </Routes>
