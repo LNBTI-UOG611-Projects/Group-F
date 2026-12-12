@@ -5,6 +5,7 @@ import {
 } from "../middleware/auth.js";
 import { registerCustomer } from "../services/register.service.js";
 import { rateLimit } from "../middleware/rateLimit.js";
+import { googleSignIn } from "../services/googleSignIn.service.js";
 
 const router = Router();
 
@@ -39,6 +40,35 @@ router.post("/register", registerLimit, async (req, res) => {
       message: "Could not create the account. Please try again.",
       data: null,
     });
+  }
+});
+
+// "Continue with Google" (login and sign-up pages).
+// Header: Authorization: Bearer <Firebase ID token from the Google sign-in>
+// Body:   {} the first time, or { contactNumber } to finish creating a new customer.
+// Answers { needsDetails: true, email, displayName } or { needsDetails: false, profile }.
+const googleLimit = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 30,
+  message: "Too many sign-in attempts. Please wait 15 minutes and try again.",
+});
+
+router.post("/google", googleLimit, async (req, res) => {
+  try {
+    const header = req.headers.authorization || "";
+    const token = header.startsWith("Bearer ") ? header.slice(7).trim() : "";
+    const data = await googleSignIn(token, req.body || {});
+    res.status(200).json({
+      success: true,
+      message: data.needsDetails ? "Please add your phone number" : "Signed in with Google",
+      data,
+    });
+  } catch (error) {
+    if (error.status) {
+      return res.status(error.status).json({ success: false, message: error.message, data: null });
+    }
+    console.error("Google sign-in error:", error);
+    res.status(500).json({ success: false, message: "Could not sign in with Google. Please try again.", data: null });
   }
 });
 
