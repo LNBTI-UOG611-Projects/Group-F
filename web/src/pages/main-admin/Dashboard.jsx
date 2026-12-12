@@ -1,7 +1,8 @@
 // Owner: Yasasmi (Main Admin). Dashboard: the Main Admin's home page.
 // Calls GET /api/admin/dashboard (INTERIM_PLAN §4), which returns:
 //   { totalRequests, requestsByStatus, pendingLeaveRequests, activeCustomers,
-//     activeEmployees, lowStockCount, lowStockItems }
+//     activeEmployees, lowStockCount, lowStockItems,
+//     documents: { total, expired, expiringSoon, needsReview, attention: [...] } }
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../../services/api";
@@ -14,6 +15,17 @@ import "./Dashboard.css";
 
 // Order in which request statuses are listed (the flow in INTERIM_PLAN §2)
 const REQUEST_STATUSES = ["pending", "inspection_scheduled", "inspection_completed", "cancelled"];
+
+// What to write under a document's name on the "Documents needing attention" card
+function documentProblem(doc) {
+  if (doc.expiryState === "expired") {
+    return { tone: "rejected", label: `Expired ${-doc.daysToExpiry} day${doc.daysToExpiry === -1 ? "" : "s"} ago` };
+  }
+  if (doc.expiryState === "expiring_soon") {
+    return { tone: "pending", label: doc.daysToExpiry === 0 ? "Expires today" : `Expires in ${doc.daysToExpiry} day${doc.daysToExpiry === 1 ? "" : "s"}` };
+  }
+  return { tone: "pending", label: "Needs review" };
+}
 
 // "Good morning" / "Good afternoon" / "Good evening" from the current hour
 function greeting() {
@@ -86,6 +98,42 @@ function Dashboard() {
                     </li>
                   ))}
                 </ul>
+              )}
+            </Card>
+
+            <Card
+              title="Documents needing attention"
+              actions={<Link to="/main-admin/safety-documents" className="dashboard-link">View documents →</Link>}
+            >
+              {data.documents.total === 0 ? (
+                <p className="text-muted">No safety documents yet – add your company licence first.</p>
+              ) : data.documents.attention.length === 0 ? (
+                <p className="text-muted">All documents are verified and up to date.</p>
+              ) : (
+                <>
+                  <ul className="dashboard-doc-counts">
+                    <li className={data.documents.expired ? "is-danger" : ""}>
+                      <span className="dashboard-count">{data.documents.expired}</span> expired
+                    </li>
+                    <li className={data.documents.expiringSoon ? "is-warning" : ""}>
+                      <span className="dashboard-count">{data.documents.expiringSoon}</span> expiring in 30 days
+                    </li>
+                    <li className={data.documents.needsReview ? "is-warning" : ""}>
+                      <span className="dashboard-count">{data.documents.needsReview}</span> need review
+                    </li>
+                  </ul>
+                  <ul className="dashboard-stock-list">
+                    {data.documents.attention.map((doc) => {
+                      const problem = documentProblem(doc);
+                      return (
+                        <li key={doc.id}>
+                          <span className="dashboard-item-name">{doc.title}</span>
+                          <StatusBadge status={problem.tone} label={problem.label} />
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </>
               )}
             </Card>
           </div>
