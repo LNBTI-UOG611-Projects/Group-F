@@ -164,3 +164,29 @@
   font-size: var(--text-sm);
   color: var(--color-text-muted);
 }
+
+
+
+/* ---------- Inspections: edit mode ---------- */
+.sa-actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.sa-edit-when {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.sa-edit-when input,
+.sa-edit-select {
+  min-height: 36px;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-family: inherit;
+  font-size: var(--text-sm);
+}
