@@ -3,7 +3,8 @@
 // relevant authorities (registration number, who issued it, valid until).
 // Calls GET /api/categories/chemicals (Yasasmi's API). It only returns documents that the
 // Main Admin has verified, that have not expired, and that are marked "Customers may see".
-//   [{ id, name, pests: ["Cockroaches"],
+//   [{ id, name, pests: ["Cockroaches"], serviceCategoryIds,
+//      safety: { hazardLevel, activeIngredient, sideEffects, precautions, firstAid, reEntryHours, source } | null,
 //      documents: [{ id, documentType, title, issuer, referenceNumber, expiresAt }] }]
 import { useEffect, useState } from "react";
 import { api } from "../../services/api";
@@ -22,6 +23,8 @@ const TYPE_LABELS = {
   company_license: "Licence",
   other: "Document",
 };
+
+const HAZARD_TONE = { low: "approved", medium: "pending", high: "rejected" };
 
 // "2027-06-30" -> "30 Jun 2027"
 function formatDate(value) {
@@ -85,6 +88,24 @@ function ApprovedChemicals() {
               </div>
               {chemical.pests.length > 0 && (
                 <p className="chem-pests">Used for: {chemical.pests.join(", ")}</p>
+              )}
+
+              {/* Side effects and precautions (supervisor request), from the label / safety data sheet */}
+              {chemical.safety && (
+                <details className="chem-safety">
+                  <summary>
+                    Safety information{" "}
+                    <StatusBadge status={HAZARD_TONE[chemical.safety.hazardLevel]} label={`${chemical.safety.hazardLevel} hazard`} />
+                  </summary>
+                  <dl className="chem-safety-list">
+                    {chemical.safety.activeIngredient && (<><dt>Active ingredient</dt><dd>{chemical.safety.activeIngredient}</dd></>)}
+                    <dt>Possible side effects</dt><dd>{chemical.safety.sideEffects}</dd>
+                    <dt>Precautions</dt><dd>{chemical.safety.precautions}</dd>
+                    <dt>First aid</dt><dd>{chemical.safety.firstAid}</dd>
+                    <dt>Stay out after treatment</dt><dd>{chemical.safety.reEntryHours} hours</dd>
+                    <dt>Source</dt><dd>{chemical.safety.source}</dd>
+                  </dl>
+                </details>
               )}
 
               {chemical.documents.length === 0 ? (

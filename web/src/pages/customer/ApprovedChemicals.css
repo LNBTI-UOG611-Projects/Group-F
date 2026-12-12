@@ -28,11 +28,19 @@
 .chem-docs td { padding: var(--space-2); border-bottom: 1px solid var(--color-border); }
 .chem-docs tbody tr:last-child td { border-bottom: none; }
 
+/* Safety information (opens when clicked) */
+.chem-safety { margin: 0 0 var(--space-3); padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); background: var(--color-background); font-size: var(--text-sm); }
+.chem-safety summary { cursor: pointer; font-weight: 600; color: var(--color-primary); }
+.chem-safety-list { display: grid; grid-template-columns: minmax(140px, max-content) 1fr; gap: var(--space-1) var(--space-3); margin: var(--space-2) 0 0; }
+.chem-safety-list dt { color: var(--color-text-muted); font-weight: 600; }
+.chem-safety-list dd { margin: 0; }
+
 /* Phones: each document becomes a small block with its labels */
 @media (max-width: 639px) {
   .chem-docs thead { display: none; }
   .chem-docs tr { display: block; padding: var(--space-2) 0; border-bottom: 1px solid var(--color-border); }
   .chem-docs tbody tr:last-child { border-bottom: none; }
   .chem-docs td { display: flex; justify-content: space-between; gap: var(--space-3); padding: var(--space-1) 0; border: none; }
+  .chem-safety-list { grid-template-columns: 1fr; }
   .chem-docs td::before { content: attr(data-label); color: var(--color-text-muted); font-weight: 600; }
 }
