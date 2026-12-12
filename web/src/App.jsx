@@ -2,6 +2,7 @@ import { Navigate, Route, Routes } from "react-router-dom";
 import "./styles/global.css"; // colours, fonts and responsive helpers for every page
 import Login from "./pages/auth/Login";
 import Register from "./pages/auth/Register";
+import HomePage from "./pages/public/HomePage";
 import ProtectedRoute from "./components/ProtectedRoute";
 import FeedbackProvider from "./components/common/FeedbackProvider";
 import MainAdminRoutes from "./routes/MainAdminRoutes";
@@ -16,6 +17,8 @@ function App() {
     // FeedbackProvider: our own confirmation dialogs and toast messages for every page
     <FeedbackProvider>
       <Routes>
+        {/* Public home page: what visitors see first */}
+        <Route path="/" element={<HomePage />} />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
 
