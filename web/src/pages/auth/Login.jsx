@@ -1,8 +1,9 @@
 import { useState } from "react";
-import { Navigate, useNavigate } from "react-router-dom";
+import { Link, Navigate, useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { ROLE_HOME } from "../../config/roles";
 import "./Login.css";
+import "./Register.css"; // shared "auth-switch" link style
 
 function Login() {
   const { user, loading: authLoading, login } = useAuth();
@@ -112,6 +113,10 @@ function Login() {
             {loading ? "Signing In..." : "Sign In"}
           </button>
         </form>
+
+        <p className="auth-switch">
+          New customer? <Link to="/register">Create an account</Link>
+        </p>
 
         <p className="login-footer">© 2026 PCI Colombo. All rights reserved.</p>
       </div>
