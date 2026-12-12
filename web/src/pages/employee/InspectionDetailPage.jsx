@@ -1,4 +1,6 @@
-// Owner: Sasindi (Employee). One inspection: details, a Start button, then a Complete form.
+// Owner: Sasindi (Employee). The complete card for ONE inspection:
+// details, a timeline (scheduled -> started -> my updates -> completed),
+// and what I can do now (Start, Add update, Complete), plus Print.
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api } from "../../services/api";
@@ -16,6 +18,29 @@ const SEVERITIES = [
   { value: "high", label: "High" },
 ];
 
+// Builds the timeline list from the inspection (oldest first)
+function buildTimeline(inspection) {
+  const steps = [{ label: "Scheduled", time: inspection.scheduledAt }];
+
+  if (inspection.status !== "scheduled" && inspection.status !== "cancelled") {
+    // Inspections started before 12 Dec have no startedAt saved
+    steps.push({ label: "Started", time: inspection.startedAt });
+  }
+
+  for (const update of inspection.progressUpdates || []) {
+    steps.push({ label: "Update", time: update.createdAt, note: update.note });
+  }
+
+  if (inspection.status === "completed") {
+    steps.push({ label: "Completed", time: inspection.completedAt });
+  }
+  if (inspection.status === "cancelled") {
+    steps.push({ label: "Cancelled by the Sub Admin", time: inspection.updatedAt });
+  }
+
+  return steps;
+}
+
 function InspectionDetailPage() {
   const { id } = useParams(); // the inspection ID from the address /employee/inspections/:id
 
@@ -24,6 +49,10 @@ function InspectionDetailPage() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [saving, setSaving] = useState(false);
+
+  // Add update form
+  const [note, setNote] = useState("");
+  const [noteError, setNoteError] = useState("");
 
   // Complete form
   const [findings, setFindings] = useState("");
@@ -59,7 +88,33 @@ function InspectionDetailPage() {
     try {
       const updated = await api.patch(`/api/employee/inspections/${id}/start`);
       setInspection(updated);
-      setSuccess("Inspection started. Fill in your findings when you finish.");
+      setSuccess("Inspection started. Add updates as you work, then complete it.");
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  // Add a progress note (only while in progress)
+  async function handleAddUpdate(event) {
+    event.preventDefault();
+
+    const text = note.trim();
+    if (text.length < 3) {
+      setNoteError("Please write an update (at least 3 characters).");
+      return;
+    }
+    setNoteError("");
+
+    setSaving(true);
+    setError("");
+    setSuccess("");
+    try {
+      const updated = await api.post(`/api/employee/inspections/${id}/updates`, { note: text });
+      setInspection(updated);
+      setNote("");
+      setSuccess("Update added.");
     } catch (err) {
       setError(err.message);
     } finally {
@@ -73,7 +128,9 @@ function InspectionDetailPage() {
 
     // Check the form in the browser first (the server checks again)
     const errors = {};
-    if (!findings.trim()) errors.findings = "Please write what you found.";
+    if (findings.trim().length < 10) {
+      errors.findings = "Please describe what you found (at least 10 characters).";
+    }
     if (!severity) errors.severity = "Please choose a severity.";
     setFormErrors(errors);
     if (Object.keys(errors).length > 0) return;
@@ -120,13 +177,20 @@ function InspectionDetailPage() {
   }
 
   const { location, request } = inspection;
+  const timeline = buildTimeline(inspection);
 
   return (
-    <>
-      {backLink}
+    <div className="emp-print-area">
+      <div className="emp-toolbar emp-no-print">
+        {backLink}
+        <Button variant="secondary" small onClick={() => window.print()}>
+          Print
+        </Button>
+      </div>
+
       <ErrorMessage message={error} />
       {success && (
-        <p className="emp-success" role="status">
+        <p className="emp-success emp-no-print" role="status">
           {success}
         </p>
       )}
@@ -135,6 +199,9 @@ function InspectionDetailPage() {
         {/* Where and what */}
         <Card title="Inspection" actions={<StatusBadge status={inspection.status} />}>
           <dl className="emp-details">
+            <dt>Reference</dt>
+            <dd>{inspection.id.slice(0, 8).toUpperCase()}</dd>
+
             <dt>Scheduled for</dt>
             <dd>{formatDateTime(inspection.scheduledAt)}</dd>
 
@@ -171,9 +238,22 @@ function InspectionDetailPage() {
           </dl>
         </Card>
 
+        {/* What happened so far */}
+        <Card title="Timeline">
+          <ol className="emp-timeline">
+            {timeline.map((step, index) => (
+              <li key={index} className="emp-timeline-item">
+                <p className="emp-timeline-label">{step.label}</p>
+                <p className="text-muted">{step.time ? formatDateTime(step.time) : "Time not recorded"}</p>
+                {step.note && <p className="emp-timeline-note">{step.note}</p>}
+              </li>
+            ))}
+          </ol>
+        </Card>
+
         {/* What I can do now depends on the status */}
         {inspection.status === "scheduled" && (
-          <Card title="Ready to start?">
+          <Card title="Ready to start?" className="emp-no-print">
             <p className="text-muted">Press Start when you arrive at the location.</p>
             <Button className="emp-full" onClick={handleStart} disabled={saving}>
               {saving ? "Starting..." : "Start inspection"}
@@ -182,7 +262,30 @@ function InspectionDetailPage() {
         )}
 
         {inspection.status === "in_progress" && (
-          <Card title="Complete inspection">
+          <Card title="Add an update" className="emp-no-print">
+            <form onSubmit={handleAddUpdate} noValidate>
+              <div className="field">
+                <label htmlFor="note">What are you doing now?</label>
+                <textarea
+                  id="note"
+                  rows={3}
+                  maxLength={500}
+                  value={note}
+                  onChange={(e) => setNote(e.target.value)}
+                  placeholder="e.g. Checked the kitchen, droppings found near the store room"
+                  aria-invalid={noteError ? "true" : undefined}
+                />
+                {noteError && <p className="field-error">{noteError}</p>}
+              </div>
+              <Button type="submit" variant="secondary" className="emp-full" disabled={saving}>
+                {saving ? "Saving..." : "Add update"}
+              </Button>
+            </form>
+          </Card>
+        )}
+
+        {inspection.status === "in_progress" && (
+          <Card title="Complete inspection" className="emp-no-print">
             <form onSubmit={handleComplete} noValidate>
               <div className="field">
                 <label htmlFor="findings">Findings</label>
@@ -239,14 +342,8 @@ function InspectionDetailPage() {
             </dl>
           </Card>
         )}
-
-        {inspection.status === "cancelled" && (
-          <Card title="Cancelled">
-            <p className="text-muted">The Sub Admin cancelled this inspection.</p>
-          </Card>
-        )}
       </div>
-    </>
+    </div>
   );
 }
 

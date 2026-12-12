@@ -152,3 +152,87 @@ a.emp-item:hover {
     margin-bottom: var(--space-3);
   }
 }
+/* ---------- Inspection card: toolbar, timeline, print ---------- */
+.emp-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.emp-toolbar .emp-back {
+  margin-bottom: 0;
+}
+
+/* Vertical line with a dot for each step */
+.emp-timeline {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.emp-timeline-item {
+  position: relative;
+  padding: 0 0 var(--space-4) var(--space-5);
+  border-left: 2px solid var(--color-border);
+}
+
+.emp-timeline-item:last-child {
+  padding-bottom: 0;
+  border-left-color: transparent;
+}
+
+.emp-timeline-item::before {
+  content: "";
+  position: absolute;
+  left: -7px;
+  top: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--color-primary);
+  border: 2px solid var(--color-surface);
+}
+
+.emp-timeline-item p {
+  margin: 0;
+}
+
+.emp-timeline-label {
+  font-weight: 600;
+  font-size: var(--text-sm);
+}
+
+.emp-timeline-note {
+  margin-top: var(--space-1) !important;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-background);
+  font-size: var(--text-sm);
+  white-space: pre-wrap;
+}
+
+/* Print only the inspection card (only while an inspection page is open) */
+@media print {
+  body:has(.emp-print-area) * {
+    visibility: hidden;
+  }
+
+  /* Same "body:has(...)" start as above, so these rules win */
+  body:has(.emp-print-area) .emp-print-area,
+  body:has(.emp-print-area) .emp-print-area * {
+    visibility: visible;
+  }
+
+  body:has(.emp-print-area) .emp-print-area {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 100%;
+  }
+
+  .emp-no-print {
+    display: none !important;
+  }
+}
