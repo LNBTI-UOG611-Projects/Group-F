@@ -18,7 +18,9 @@ import StatusBadge from "../../components/common/StatusBadge";
 import LoadingSpinner from "../../components/common/LoadingSpinner";
 import EmptyState from "../../components/common/EmptyState";
 import ErrorMessage from "../../components/common/ErrorMessage";
+import { useConfirm, useToast } from "../../components/common/feedback";
 import StockPanel from "./StockPanel";
+import ChemicalSafetyPanel from "./ChemicalSafetyPanel";
 import "./Inventory.css";
 
 const ITEM_TYPES = {
@@ -39,7 +41,16 @@ const EMPTY_FORM = {
 // An item is low on stock when what's on hand is at or below the reorder level
 const isLowStock = (item) => item.status === "active" && item.quantityOnHand <= item.reorderLevel;
 
+// A chemical has safety details when the hazard level, side effects, precautions, first aid
+// and at least one service are filled in (same rule as the server's hasSafetyDetails)
+function hasSafety(item) {
+  const s = item.safety;
+  return Boolean(s && s.hazardLevel && s.sideEffects && s.precautions && s.firstAid && item.serviceCategoryIds?.length);
+}
+
 function Inventory() {
+  const confirm = useConfirm(); // our own confirmation pop-up
+  const toast = useToast();     // success messages in the corner
   const [items, setItems] = useState([]);
   const [pests, setPests] = useState([]);        // active pest categories for the checkboxes
   const [loading, setLoading] = useState(true);
@@ -52,18 +63,22 @@ function Inventory() {
   const [formError, setFormError] = useState("");
   const [saving, setSaving] = useState(false);
   const [stockItemId, setStockItemId] = useState(null); // item whose stock panel is open
+  const [safetyItemId, setSafetyItemId] = useState(null); // chemical whose safety panel is open
+  const [services, setServices] = useState([]);           // active services for the safety panel
 
   // READ: load the items and the pest categories together when the page opens
   useEffect(() => {
     async function load() {
       try {
-        const [itemList, pestList] = await Promise.all([
+        const [itemList, pestList, serviceList] = await Promise.all([
           api.get("/api/admin/inventory"),
           api.get("/api/categories/pests"),
+          api.get("/api/categories/services"),
         ]);
         itemList.sort((a, b) => a.name.localeCompare(b.name));
         setItems(itemList);
         setPests(pestList);
+        setServices(serviceList);
       } catch (err) {
         setError(err.message);
       } finally {
@@ -143,6 +158,7 @@ function Inventory() {
         (editingId ? list.map((i) => (i.id === editingId ? saved : i)) : [...list, saved])
           .sort((a, b) => a.name.localeCompare(b.name))
       );
+      toast.success(editingId ? `"${saved.name}" updated` : `"${saved.name}" added to inventory`);
       closeForm();
     } catch (err) {
       setFormError(err.message); // e.g. "Invalid SKU"
@@ -153,12 +169,19 @@ function Inventory() {
 
   // ARCHIVE (we never delete)
   async function handleArchive(item) {
-    if (!window.confirm(`Archive "${item.name}"? It will no longer be used for new jobs.`)) return;
+    const ok = await confirm({
+      title: "Archive this item?",
+      message: `"${item.name}" will no longer be used for new jobs. You can restore it later.`,
+      confirmLabel: "Archive",
+      tone: "danger",
+    });
+    if (!ok) return;
 
     setError("");
     try {
       await api.patch(`/api/admin/inventory/${item.id}/archive`);
       setItems((list) => list.map((i) => (i.id === item.id ? { ...i, status: "archived" } : i)));
+      toast.success(`"${item.name}" archived`);
     } catch (err) {
       setError(err.message); // e.g. "Cannot archive item with reserved stock"
     }
@@ -170,6 +193,7 @@ function Inventory() {
     try {
       await api.patch(`/api/admin/inventory/${item.id}/restore`);
       setItems((list) => list.map((i) => (i.id === item.id ? { ...i, status: "active" } : i)));
+      toast.success(`"${item.name}" restored`);
     } catch (err) {
       setError(err.message);
     }
@@ -177,11 +201,24 @@ function Inventory() {
 
   // APPROVE: a chemical waiting for review
   async function handleApprove(item) {
-    if (!window.confirm(`Approve "${item.name}" for use?`)) return;
+    // The server refuses too; this just explains it straight away
+    if (!hasSafety(item)) {
+      setError(`Add the safety details of "${item.name}" first (Safety button), then approve it.`);
+      setSafetyItemId(item.id);
+      setStockItemId(null);
+      return;
+    }
+    const ok = await confirm({
+      title: "Approve this chemical?",
+      message: `"${item.name}" will be marked as approved for use on jobs.`,
+      confirmLabel: "Approve",
+    });
+    if (!ok) return;
     setError("");
     try {
       await api.patch(`/api/admin/inventory/${item.id}/approve`);
       setItems((list) => list.map((i) => (i.id === item.id ? { ...i, approvalStatus: "approved" } : i)));
+      toast.success(`"${item.name}" approved`);
     } catch (err) {
       setError(err.message);
     }
@@ -192,7 +229,15 @@ function Inventory() {
     setItems((list) => list.map((i) => (i.id === itemId ? { ...i, quantityOnHand: quantityAfter } : i)));
   }
 
+  // Called by ChemicalSafetyPanel after saving
+  function handleSafetySaved(saved) {
+    setItems((list) => list.map((i) => (i.id === saved.id ? { ...i, ...saved } : i)));
+    setSafetyItemId(null);
+    setError("");
+  }
+
   const stockItem = items.find((i) => i.id === stockItemId);
+  const safetyItem = items.find((i) => i.id === safetyItemId);
   const lowStockCount = items.filter(isLowStock).length;
 
   return (
@@ -291,6 +336,16 @@ function Inventory() {
         </form>
       )}
 
+      {safetyItem && (
+        <ChemicalSafetyPanel
+          key={safetyItem.id}
+          item={safetyItem}
+          services={services}
+          onClose={() => setSafetyItemId(null)}
+          onSaved={handleSafetySaved}
+        />
+      )}
+
       {stockItem && (
         <StockPanel
           key={stockItem.id}
@@ -335,6 +390,9 @@ function Inventory() {
                     {item.approvalStatus && (
                       <div><StatusBadge status={item.approvalStatus} /></div>
                     )}
+                    {item.itemType === "chemical" && !hasSafety(item) && (
+                      <div><StatusBadge status="rejected" label="Safety details missing" /></div>
+                    )}
                   </td>
                   <td>
                     {item.quantityOnHand} {item.unit}
@@ -347,7 +405,10 @@ function Inventory() {
                     {item.status === "active" ? (
                       <div className="inventory-actions">
                         <Button variant="secondary" small onClick={() => openEditForm(item)}>Edit</Button>
-                        <Button variant="secondary" small onClick={() => setStockItemId(item.id)}>Stock</Button>
+                        <Button variant="secondary" small onClick={() => { setStockItemId(item.id); setSafetyItemId(null); }}>Stock</Button>
+                        {item.itemType === "chemical" && (
+                          <Button variant="secondary" small onClick={() => { setSafetyItemId(item.id); setStockItemId(null); }}>Safety</Button>
+                        )}
                         {item.approvalStatus === "pending_review" && (
                           <Button small onClick={() => handleApprove(item)}>Approve</Button>
                         )}
