@@ -12,6 +12,8 @@ import LoadingSpinner from "../../components/common/LoadingSpinner";
 import EmptyState from "../../components/common/EmptyState";
 import ErrorMessage from "../../components/common/ErrorMessage";
 import InfoModal from "./InfoModal";
+import HouseholdSafetyFields from "./HouseholdSafetyFields";
+import { useConfirm } from "../../components/common/feedback";
 import PhotoPicker from "./PhotoPicker";
 import PhotoViewer from "./PhotoViewer";
 import { shrinkPhoto, uploadPhoto, listPhotos, loadPhotoUrl, deletePhoto } from "./photoApi";
@@ -70,9 +72,11 @@ const emptyForm = {
   otherPestType: "", // only used when "Other" pest is ticked
   priority: "medium",
   description: "",
+  householdSafety: {}, // "Who is at the premises?" answers (HouseholdSafetyFields.jsx)
 };
 
 function ServiceRequests() {
+  const confirm = useConfirm(); // our own confirmation pop-up (not the browser's)
   const [requests, setRequests] = useState([]);
   const [locations, setLocations] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -190,6 +194,7 @@ function ServiceRequests() {
       otherPestType: request.otherPestType || "",
       priority: request.priority,
       description: request.description,
+      householdSafety: request.householdSafety || {},
     });
     setEditingId(request.id);
     setMessage("");
@@ -222,7 +227,13 @@ function ServiceRequests() {
 
   // Delete a saved photo straight away (while editing a pending request)
   async function handleDeleteSavedPhoto(photoId) {
-    if (!window.confirm("Delete this photo?")) return;
+    const ok = await confirm({
+      title: "Delete this photo?",
+      message: "The photo will be removed from this request.",
+      confirmLabel: "Delete",
+      tone: "danger",
+    });
+    if (!ok) return;
     try {
       await deletePhoto(editingId, photoId);
       const photo = savedPhotos.find((item) => item.id === photoId);
@@ -321,7 +332,14 @@ function ServiceRequests() {
       setShowLockedPopup(true);
       return;
     }
-    if (!window.confirm("Cancel this service request?")) {
+    const ok = await confirm({
+      title: "Cancel this service request?",
+      message: "PCI Colombo will not schedule an inspection for it.",
+      confirmLabel: "Cancel request",
+      cancelLabel: "Keep it",
+      tone: "danger",
+    });
+    if (!ok) {
       return;
     }
     setError("");
@@ -522,6 +540,11 @@ function ServiceRequests() {
                     value={formData.otherPestType} onChange={handleChange} required />
                 </div>
               )}
+
+              <HouseholdSafetyFields
+                value={formData.householdSafety}
+                onChange={(householdSafety) => setFormData({ ...formData, householdSafety })}
+              />
 
               <div className="cu-full">
                 <PhotoPicker
