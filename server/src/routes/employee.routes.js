@@ -7,6 +7,7 @@ import {
   getMyInspections,
   getMyInspection,
   startInspection,
+  addInspectionUpdate,
   completeInspection,
   getMyLeaveRequests,
   createLeaveRequest,
@@ -53,6 +54,12 @@ router.patch("/inspections/:id/start", async (req, res) => {
   res.status(200).json({ success: true, message: "Inspection started", data });
 });
 
+// POST /api/employee/inspections/:id/updates   body: { note }
+router.post("/inspections/:id/updates", async (req, res) => {
+  const data = await addInspectionUpdate(myEmployeeId(req), req.params.id, req.body);
+  res.status(201).json({ success: true, message: "Update added", data });
+});
+
 // PATCH /api/employee/inspections/:id/complete   body: { findings, severity }
 router.patch("/inspections/:id/complete", async (req, res) => {
   const data = await completeInspection(myEmployeeId(req), req.params.id, req.body);
@@ -67,7 +74,7 @@ router.get("/leave-requests", async (req, res) => {
   res.status(200).json({ success: true, message: "Leave requests retrieved", data });
 });
 
-// POST /api/employee/leave-requests   body: { leaveType, startDate, endDate, reason }
+// POST /api/employee/leave-requests   body: { leaveCategory, leaveType, startDate, endDate, reason }
 router.post("/leave-requests", async (req, res) => {
   const data = await createLeaveRequest(myEmployeeId(req), req.body);
   res.status(201).json({ success: true, message: "Leave request submitted", data });

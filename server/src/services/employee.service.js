@@ -9,6 +9,7 @@ const SEVERITIES = ["low", "medium", "high"];
 const LEAVE_TYPES = ["one_day", "half_day", "multiple_days"]; // how long
 const LEAVE_CATEGORIES = ["annual", "sick", "casual", "other"]; // what kind
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/; // e.g. 2026-12-15
+const MAX_UPDATES = 50; // progress notes per inspection
 
 // Makes an Error with an HTTP status. app.js turns it into
 // { success: false, message, data: null }.
@@ -19,14 +20,22 @@ function httpError(status, message) {
   return error;
 }
 
-// Firestore document -> plain object with its id.
 // Timestamps become text like "2026-12-10T09:00:00.000Z" so the browser can show them.
-function toPlain(doc) {
-  const result = { id: doc.id };
-  for (const [key, value] of Object.entries(doc.data())) {
-    result[key] = value instanceof Timestamp ? value.toDate().toISOString() : value;
+// Also works inside lists (e.g. each progress update has its own createdAt).
+function toPlainValue(value) {
+  if (value instanceof Timestamp) return value.toDate().toISOString();
+  if (Array.isArray(value)) return value.map(toPlainValue);
+  if (value && typeof value === "object") {
+    const result = {};
+    for (const [key, inner] of Object.entries(value)) result[key] = toPlainValue(inner);
+    return result;
   }
-  return result;
+  return value;
+}
+
+// Firestore document -> plain object with its id.
+function toPlain(doc) {
+  return { id: doc.id, ...toPlainValue(doc.data()) };
 }
 
 // Adds the location and the customer's request to an inspection,
@@ -109,8 +118,50 @@ export async function startInspection(employeeId, inspectionId) {
       throw httpError(409, "Only a scheduled inspection can be started");
     }
 
+    const now = FieldValue.serverTimestamp();
+
     t.update(ref, {
       status: "in_progress",
+      startedAt: now, // when the employee arrived and started
+      updatedAt: now,
+    });
+  });
+
+  return getMyInspection(employeeId, inspectionId);
+}
+
+// Adds a short progress note while the inspection is in progress,
+// e.g. "Checked the kitchen, droppings found near the store room".
+// Notes are kept in a list on the inspection: progressUpdates [{ note, createdAt }].
+export async function addInspectionUpdate(employeeId, inspectionId, input = {}) {
+  const note = typeof input.note === "string" ? input.note.trim() : "";
+
+  if (note.length < 3) {
+    throw httpError(400, "Please write an update (at least 3 characters)");
+  }
+  if (note.length > 500) {
+    throw httpError(400, "An update must be 500 characters or less");
+  }
+
+  const ref = db.collection("siteInspections").doc(inspectionId);
+
+  await db.runTransaction(async (t) => {
+    const doc = await t.get(ref);
+
+    if (!doc.exists || doc.data().assignedEmployeeId !== employeeId) {
+      throw httpError(404, "Inspection not found");
+    }
+    if (doc.data().status !== "in_progress") {
+      throw httpError(409, "You can only add updates while the inspection is in progress");
+    }
+    if ((doc.data().progressUpdates || []).length >= MAX_UPDATES) {
+      throw httpError(409, `An inspection can have at most ${MAX_UPDATES} updates`);
+    }
+
+    t.update(ref, {
+      // arrayUnion adds one item to the list without replacing the others.
+      // serverTimestamp() is not allowed inside a list, so we use the server's clock.
+      progressUpdates: FieldValue.arrayUnion({ note, createdAt: Timestamp.now() }),
       updatedAt: FieldValue.serverTimestamp(),
     });
   });
