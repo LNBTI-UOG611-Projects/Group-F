@@ -1,6 +1,7 @@
 // Owner: Yasasmi (Main Admin).
 // Dashboard counts and leave request approval (INTERIM_PLAN §3–§4).
 import { FieldValue } from "firebase-admin/firestore";
+import { createDocumentsService } from "./documents.service.js";
 
 // An error that carries the HTTP status code the route should send.
 function httpError(status, message) {
@@ -16,15 +17,20 @@ const REQUEST_STATUSES = ["pending", "inspection_scheduled", "inspection_complet
 const LEAVE_STATUSES = ["pending", "approved", "rejected"];
 
 export function createAdminService(db) {
+  // The Safety Documents rules (expired / expiring soon) live in documents.service.js.
+  // The dashboard reuses them, so both pages always agree.
+  const documentsService = createDocumentsService(db);
+
   // DASHBOARD: counts for the Main Admin home page.
   // The collections are small, so we read them and count in JavaScript.
   async function getDashboard() {
-    const [requests, leaves, inventory, customers, employees] = await Promise.all([
+    const [requests, leaves, inventory, customers, employees, allDocuments] = await Promise.all([
       db.collection("serviceRequests").get(),
       db.collection("leaveRequests").where("status", "==", "pending").get(),
       db.collection("inventoryItems").where("status", "==", "active").get(),
       db.collection("customers").where("status", "==", "active").get(),
       db.collection("employees").where("status", "==", "active").get(),
+      documentsService.listAll(), // already sorted: expired first, then soonest expiry
     ]);
 
     // Start every status at 0, then add 1 for each request
@@ -42,6 +48,22 @@ export function createAdminService(db) {
         id, name, unit, quantityOnHand, reorderLevel,
       }));
 
+    // Safety documents that need the Main Admin: expired, expiring within 30 days, or not yet reviewed
+    const activeDocuments = allDocuments.filter((d) => d.status === "active");
+    const needsAttention = activeDocuments.filter(
+      (d) => d.expiryState === "expired" || d.expiryState === "expiring_soon" || d.verificationStatus === "pending"
+    );
+    const documents = {
+      total: activeDocuments.length,
+      expired: activeDocuments.filter((d) => d.expiryState === "expired").length,
+      expiringSoon: activeDocuments.filter((d) => d.expiryState === "expiring_soon").length,
+      needsReview: activeDocuments.filter((d) => d.verificationStatus === "pending").length,
+      // the first 5 to show by name on the dashboard
+      attention: needsAttention.slice(0, 5).map(({ id, title, expiryState, daysToExpiry, verificationStatus }) => ({
+        id, title, expiryState, daysToExpiry, verificationStatus,
+      })),
+    };
+
     return {
       totalRequests: requests.size,
       requestsByStatus,
@@ -50,6 +72,7 @@ export function createAdminService(db) {
       activeEmployees: employees.size,
       lowStockCount: lowStockItems.length,
       lowStockItems,
+      documents,
     };
   }
 
