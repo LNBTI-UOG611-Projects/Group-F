@@ -6,7 +6,8 @@ import { FieldValue, Timestamp } from "firebase-admin/firestore";
 import { db } from "../config/firebaseAdmin.js";
 
 const SEVERITIES = ["low", "medium", "high"];
-const LEAVE_TYPES = ["one_day", "half_day", "multiple_days"];
+const LEAVE_TYPES = ["one_day", "half_day", "multiple_days"]; // how long
+const LEAVE_CATEGORIES = ["annual", "sick", "casual", "other"]; // what kind
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/; // e.g. 2026-12-15
 
 // Makes an Error with an HTTP status. app.js turns it into
@@ -187,6 +188,11 @@ function isRealDate(text) {
   return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(text);
 }
 
+// Today's date in Sri Lanka as YYYY-MM-DD (the server may run in another time zone).
+function todayInColombo() {
+  return new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Colombo" });
+}
+
 // All my leave requests, newest first.
 export async function getMyLeaveRequests(employeeId) {
   const snapshot = await db
@@ -200,14 +206,21 @@ export async function getMyLeaveRequests(employeeId) {
 }
 
 export async function createLeaveRequest(employeeId, input = {}) {
-  const { leaveType, startDate } = input;
+  const { leaveCategory, leaveType, startDate } = input;
   const reason = typeof input.reason === "string" ? input.reason.trim() : "";
 
+  if (!LEAVE_CATEGORIES.includes(leaveCategory)) {
+    throw httpError(400, "Leave category must be annual, sick, casual or other");
+  }
   if (!LEAVE_TYPES.includes(leaveType)) {
     throw httpError(400, "Leave type must be one_day, half_day or multiple_days");
   }
   if (!isRealDate(startDate)) {
     throw httpError(400, "Start date must be a date like 2026-12-15");
+  }
+  // YYYY-MM-DD text compares in date order
+  if (startDate < todayInColombo()) {
+    throw httpError(400, "Leave cannot start in the past");
   }
 
   // One day and half day leave start and end on the same day.
@@ -216,7 +229,6 @@ export async function createLeaveRequest(employeeId, input = {}) {
   if (!isRealDate(endDate)) {
     throw httpError(400, "End date must be a date like 2026-12-16");
   }
-  // YYYY-MM-DD text compares in date order
   if (leaveType === "multiple_days" && endDate <= startDate) {
     throw httpError(400, "End date must be after the start date");
   }
@@ -227,11 +239,32 @@ export async function createLeaveRequest(employeeId, input = {}) {
     throw httpError(400, "Reason must be 500 characters or less");
   }
 
+  // No two active leave requests on the same day.
+  // Two date ranges overlap when each one starts before (or when) the other ends.
+  const mine = await db
+    .collection("leaveRequests")
+    .where("employeeId", "==", employeeId)
+    .get();
+
+  const clash = mine.docs
+    .map((doc) => doc.data())
+    .some(
+      (other) =>
+        (other.status === "pending" || other.status === "approved") &&
+        other.startDate <= endDate &&
+        startDate <= other.endDate
+    );
+
+  if (clash) {
+    throw httpError(409, "You already have a pending or approved leave request on these dates");
+  }
+
   const now = FieldValue.serverTimestamp();
 
   const ref = await db.collection("leaveRequests").add({
     employeeId, // always from the login token, never from the browser
-    leaveType,
+    leaveCategory, // annual | sick | casual | other
+    leaveType, // one_day | half_day | multiple_days
     startDate,
     endDate,
     reason,
