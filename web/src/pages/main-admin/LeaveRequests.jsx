@@ -10,6 +10,7 @@ import StatusBadge from "../../components/common/StatusBadge";
 import LoadingSpinner from "../../components/common/LoadingSpinner";
 import EmptyState from "../../components/common/EmptyState";
 import ErrorMessage from "../../components/common/ErrorMessage";
+import { useConfirm, useToast } from "../../components/common/feedback";
 import "./LeaveRequests.css";
 
 // Filter buttons: "" means all statuses
@@ -45,6 +46,8 @@ function formatDate(value) {
 }
 
 function LeaveRequests() {
+  const confirm = useConfirm(); // our own confirmation pop-up
+  const toast = useToast();     // success messages in the corner
   const [filter, setFilter] = useState("pending");
   const [requests, setRequests] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -77,9 +80,16 @@ function LeaveRequests() {
 
   // UPDATE: approve or reject a pending request
   async function review(request, status) {
-    if (status === "rejected" && !window.confirm(`Reject the leave request from ${request.employeeName}?`)) {
-      return;
-    }
+    const approving = status === "approved";
+    const ok = await confirm({
+      title: approving ? "Approve this leave request?" : "Reject this leave request?",
+      message: `${request.employeeName} · ${formatDate(request.startDate)}${
+        request.endDate !== request.startDate ? ` - ${formatDate(request.endDate)}` : ""
+      }. This can't be changed afterwards.`,
+      confirmLabel: approving ? "Approve" : "Reject",
+      tone: approving ? "primary" : "danger",
+    });
+    if (!ok) return;
 
     setBusyId(request.id);
     setError("");
@@ -90,6 +100,7 @@ function LeaveRequests() {
           ? list.filter((r) => r.id !== request.id)                       // it's no longer pending
           : list.map((r) => (r.id === request.id ? { ...r, ...updated } : r))
       );
+      toast.success(`Leave request from ${request.employeeName} ${approving ? "approved" : "rejected"}`);
     } catch (err) {
       setError(err.message); // e.g. "Only pending leave requests can be approved or rejected"
     } finally {

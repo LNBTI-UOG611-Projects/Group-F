@@ -15,6 +15,7 @@ import StatusBadge from "../../components/common/StatusBadge";
 import LoadingSpinner from "../../components/common/LoadingSpinner";
 import EmptyState from "../../components/common/EmptyState";
 import ErrorMessage from "../../components/common/ErrorMessage";
+import { useConfirm, useToast } from "../../components/common/feedback";
 import "./Categories.css";
 
 // The two category lists this page can show
@@ -26,6 +27,8 @@ const TYPES = {
 const EMPTY_FORM = { name: "", description: "" };
 
 function Categories() {
+  const confirm = useConfirm(); // our own confirmation pop-up
+  const toast = useToast();     // success messages in the corner
   const [type, setType] = useState("pest");        // which list is shown
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -108,11 +111,13 @@ function Categories() {
       if (editingId) {
         const updated = await api.patch(`${current.path}/${editingId}`, body);
         setCategories((list) => list.map((c) => (c.id === editingId ? updated : c)));
+        toast.success(`Category renamed to "${updated.name}"`);
       } else {
         const created = await api.post(current.path, body);
         setCategories((list) =>
           [...list, created].sort((a, b) => a.name.localeCompare(b.name))
         );
+        toast.success(`"${created.name}" added`);
       }
       closeForm();
     } catch (err) {
@@ -124,7 +129,13 @@ function Categories() {
 
   // ARCHIVE (we never delete)
   async function handleArchive(category) {
-    if (!window.confirm(`Archive "${category.name}"? Customers will no longer see it.`)) return;
+    const ok = await confirm({
+      title: "Archive this category?",
+      message: `"${category.name}" will no longer be shown to customers. You can restore it later.`,
+      confirmLabel: "Archive",
+      tone: "danger",
+    });
+    if (!ok) return;
 
     setError("");
     try {
@@ -132,6 +143,7 @@ function Categories() {
       setCategories((list) =>
         list.map((c) => (c.id === category.id ? { ...c, status: "archived" } : c))
       );
+      toast.success(`"${category.name}" archived`);
     } catch (err) {
       setError(err.message);
     }
@@ -145,6 +157,7 @@ function Categories() {
       setCategories((list) =>
         list.map((c) => (c.id === category.id ? { ...c, status: "active" } : c))
       );
+      toast.success(`"${category.name}" restored`);
     } catch (err) {
       setError(err.message);
     }

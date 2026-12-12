@@ -8,6 +8,7 @@ import Button from "../../components/common/Button";
 import Input from "../../components/common/Input";
 import LoadingSpinner from "../../components/common/LoadingSpinner";
 import ErrorMessage from "../../components/common/ErrorMessage";
+import { useToast } from "../../components/common/feedback";
 
 const MOVEMENT_LABELS = {
   receipt: "Received",
@@ -24,6 +25,7 @@ function formatDate(value) {
 }
 
 function StockPanel({ item, onClose, onStockChange }) {
+  const toast = useToast();     // success messages in the corner
   const [movements, setMovements] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -75,6 +77,9 @@ function StockPanel({ item, onClose, onStockChange }) {
       });
       setMovements((list) => [{ ...movement, createdAt: new Date() }, ...list]);
       onStockChange(item.id, movement.quantityAfter); // update the table
+      toast.success(
+        `${movement.movementType === "receipt" ? "Received" : "Issued"} ${movement.quantity} ${item.unit} of ${item.name}`
+      );
       setQuantity("");
       setNotes("");
     } catch (err) {

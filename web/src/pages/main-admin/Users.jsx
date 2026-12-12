@@ -16,6 +16,7 @@ import StatusBadge from "../../components/common/StatusBadge";
 import LoadingSpinner from "../../components/common/LoadingSpinner";
 import EmptyState from "../../components/common/EmptyState";
 import ErrorMessage from "../../components/common/ErrorMessage";
+import { useConfirm, useToast } from "../../components/common/feedback";
 import "./Users.css";
 
 // Role filter buttons ("" = everyone)
@@ -31,6 +32,8 @@ const EMPTY_FORM = { role: "employee", displayName: "", email: "", contactNumber
 
 function Users() {
   const { user: me } = useAuth(); // the logged-in admin (can't archive themselves)
+  const confirm = useConfirm(); // our own confirmation pop-up
+  const toast = useToast();     // success messages in the corner
 
   const [users, setUsers] = useState([]);
   const [filter, setFilter] = useState("");
@@ -75,6 +78,7 @@ function Users() {
       setUsers((list) => [...list, created].sort((a, b) => a.displayName.localeCompare(b.displayName)));
       setFormOpen(false);
       setNotice(`${ROLE_LABELS[created.role]} account created for ${created.email}. Give them the temporary password privately.`);
+      toast.success(`${ROLE_LABELS[created.role]} account created`);
     } catch (err) {
       setFormError(err.message); // e.g. "An account with this email already exists"
     } finally {
@@ -84,13 +88,23 @@ function Users() {
 
   // ARCHIVE or RESTORE
   async function changeStatus(target, action) {
-    if (action === "archive" && !window.confirm(`Archive ${target.displayName}? They will no longer be able to log in.`)) return;
+    const archiving = action === "archive";
+    const ok = await confirm({
+      title: archiving ? "Archive this user?" : "Restore this user?",
+      message: archiving
+        ? `${target.displayName} (${target.email}) will no longer be able to log in. You can restore them later.`
+        : `${target.displayName} (${target.email}) will be able to log in again.`,
+      confirmLabel: archiving ? "Archive" : "Restore",
+      tone: archiving ? "danger" : "primary",
+    });
+    if (!ok) return;
 
     setError("");
     setNotice("");
     try {
       const result = await api.patch(`/api/admin/users/${target.uid}/${action}`);
       setUsers((list) => list.map((u) => (u.uid === target.uid ? { ...u, status: result.status } : u)));
+      toast.success(`${target.displayName} ${archiving ? "archived" : "restored"}`);
     } catch (err) {
       setError(err.message);
     }
