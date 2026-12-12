@@ -7,7 +7,7 @@ import StatusBadge from "../../components/common/StatusBadge";
 import LoadingSpinner from "../../components/common/LoadingSpinner";
 import EmptyState from "../../components/common/EmptyState";
 import ErrorMessage from "../../components/common/ErrorMessage";
-import { capitalize, formatDateTime, pestNames, serviceName } from "./format";
+import { capitalize, formatDateTime, pestLabel, serviceLabel } from "./format";
 import "./subAdmin.css";
 
 // Options for the filter (value "" = all)
@@ -87,8 +87,8 @@ function ServiceRequestsPage() {
               {requests.map((request) => (
                 <tr key={request.id}>
                   <td>{formatDateTime(request.createdAt)}</td>
-                  <td>{serviceName(request.serviceCategoryId)}</td>
-                  <td>{pestNames(request.pestCategoryIds)}</td>
+                  <td>{serviceLabel(request)}</td>
+                  <td>{pestLabel(request)}</td>
                   <td className={request.priority === "high" ? "sa-high" : ""}>
                     {capitalize(request.priority)}
                   </td>

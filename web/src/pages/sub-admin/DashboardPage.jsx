@@ -9,7 +9,7 @@ import StatusBadge from "../../components/common/StatusBadge";
 import LoadingSpinner from "../../components/common/LoadingSpinner";
 import EmptyState from "../../components/common/EmptyState";
 import ErrorMessage from "../../components/common/ErrorMessage";
-import { capitalize, formatDateTime, serviceName } from "./format";
+import { capitalize, formatDateTime, serviceLabel } from "./format";
 import "./subAdmin.css";
 
 function DashboardPage() {
@@ -95,7 +95,7 @@ function DashboardPage() {
                 <tbody>
                   {newestPending.map((request) => (
                     <tr key={request.id}>
-                      <td>{serviceName(request.serviceCategoryId)}</td>
+                      <td>{serviceLabel(request)}</td>
                       <td className={request.priority === "high" ? "sa-high" : ""}>
                         {capitalize(request.priority)}
                       </td>

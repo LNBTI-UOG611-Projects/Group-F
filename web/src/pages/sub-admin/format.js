@@ -6,6 +6,7 @@ const SERVICE_NAMES = {
   fumigation: "Fumigation",
   disinfection: "Disinfection",
   facility_maintenance: "Facility Maintenance",
+  other: "Other",
 };
 
 const PEST_NAMES = {
@@ -14,6 +15,13 @@ const PEST_NAMES = {
   termites: "Termites",
   mosquitoes: "Mosquitoes",
   bedbugs: "Bed Bugs",
+  other: "Other",
+};
+
+const CONTACT_METHODS = {
+  phone: "Phone call",
+  whatsapp: "WhatsApp",
+  email: "Email",
 };
 
 // "pest_control" -> "Pest Control" (falls back to the code itself)
@@ -25,6 +33,32 @@ export function serviceName(id) {
 export function pestNames(ids) {
   if (!Array.isArray(ids) || ids.length === 0) return "-";
   return ids.map((id) => PEST_NAMES[id] || id).join(", ");
+}
+
+// A request's service, with the customer's own words for "other":
+// "Fumigation" or "Other: Bird netting"
+export function serviceLabel(request) {
+  if (request.serviceCategoryId === "other") {
+    return `Other: ${request.otherServiceCategory || "-"}`;
+  }
+  return serviceName(request.serviceCategoryId);
+}
+
+// A request's pests, with the customer's own words for "other":
+// "Rats, Other: Ants"
+export function pestLabel(request) {
+  const ids = request.pestCategoryIds;
+  if (!Array.isArray(ids) || ids.length === 0) return "-";
+  return ids
+    .map((id) =>
+      id === "other" ? `Other: ${request.otherPestType || "-"}` : PEST_NAMES[id] || id
+    )
+    .join(", ");
+}
+
+// "phone" -> "Phone call"
+export function contactMethodName(method) {
+  return CONTACT_METHODS[method] || method || "-";
 }
 
 // "medium" -> "Medium"
@@ -43,6 +77,31 @@ export function formatDateTime(iso) {
   });
 }
 
+// "2026-12-16" (a plain day, no time) -> "16 Dec 2026"
+export function formatDay(day) {
+  if (!day) return "-";
+  const [year, month, date] = day.split("-").map(Number);
+  return new Date(year, month - 1, date).toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+}
+
+// The customer's preferred days: "16 Dec 2026 – 20 Dec 2026", or "-"
+export function preferredDays(request) {
+  const { preferredStartDate: start, preferredEndDate: end } = request;
+  if (!start) return "-";
+  if (!end || end === start) return formatDay(start);
+  return `${formatDay(start)} – ${formatDay(end)}`;
+}
+
+// The customer's preferred time of day: "13:00 – 16:30", or "-"
+export function preferredTimes(request) {
+  const { preferredTimeFrom: from, preferredTimeTo: to } = request;
+  if (!from) return "-";
+  return to ? `${from} – ${to}` : from;
+}
 
 // A Date -> "2026-12-12T10:00", the format an <input type="datetime-local"> uses
 export function toInputValue(date) {
