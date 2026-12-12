@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from "react-router-dom";
 import "./styles/global.css"; // colours, fonts and responsive helpers for every page
 import Login from "./pages/auth/Login";
+import Register from "./pages/auth/Register";
 import ProtectedRoute from "./components/ProtectedRoute";
 import MainAdminRoutes from "./routes/MainAdminRoutes";
 import SubAdminRoutes from "./routes/SubAdminRoutes";
@@ -13,6 +14,7 @@ function App() {
   return (
     <Routes>
       <Route path="/login" element={<Login />} />
+      <Route path="/register" element={<Register />} />
 
       <Route
         path="/main-admin/*"
