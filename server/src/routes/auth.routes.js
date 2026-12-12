@@ -4,12 +4,20 @@ import {
   authorizeRoles,
 } from "../middleware/auth.js";
 import { registerCustomer } from "../services/register.service.js";
+import { rateLimit } from "../middleware/rateLimit.js";
 
 const router = Router();
 
 // Public: anyone can create a CUSTOMER account (sign-up page).
 // Staff accounts are created by the Main Admin, never here.
-router.post("/register", async (req, res) => {
+// At most 10 sign-up attempts per IP address every 15 minutes
+const registerLimit = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  message: "Too many sign-up attempts. Please wait 15 minutes and try again.",
+});
+
+router.post("/register", registerLimit, async (req, res) => {
   try {
     const data = await registerCustomer(req.body);
     res.status(201).json({
