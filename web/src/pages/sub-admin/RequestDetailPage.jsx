@@ -1,4 +1,5 @@
-// Owner: Sunera (Sub Admin). One service request + the "Schedule inspection" form.
+// Owner: Sunera (Sub Admin). One service request: details, the customer's
+// preferences and photos, the "Schedule inspection" form and "Cancel request".
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api } from "../../services/api";
@@ -9,9 +10,12 @@ import LoadingSpinner from "../../components/common/LoadingSpinner";
 import ErrorMessage from "../../components/common/ErrorMessage";
 import {
   capitalize,
+  contactMethodName,
   formatDateTime,
-  pestNames,
-  serviceName,
+  pestLabel,
+  preferredDays,
+  preferredTimes,
+  serviceLabel,
   toInputValue,
 } from "./format";
 import "./subAdmin.css";
@@ -21,19 +25,22 @@ function RequestDetailPage() {
 
   const [request, setRequest] = useState(null);
   const [employees, setEmployees] = useState([]);
+  const [photos, setPhotos] = useState([]);
+  const [photoError, setPhotoError] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [reloadKey, setReloadKey] = useState(0); // +1 = load again
 
   // Form fields
   const [employeeId, setEmployeeId] = useState("");
-    const [date, setDate] = useState("");
+  const [date, setDate] = useState("");
   const [time, setTime] = useState("");
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
   const [success, setSuccess] = useState("");
+  const [cancelling, setCancelling] = useState(false);
 
-  // Load the request and the employees together
+  // Load the request and the employees, then the photos if there are any
   useEffect(() => {
     let ignore = false;
 
@@ -45,9 +52,18 @@ function RequestDetailPage() {
           api.get(`/api/sub-admin/service-requests/${id}`),
           api.get("/api/sub-admin/employees"),
         ]);
-        if (!ignore) {
-          setRequest(requestData);
-          setEmployees(employeeData);
+        if (ignore) return;
+        setRequest(requestData);
+        setEmployees(employeeData);
+
+        if (requestData.photoCount > 0) {
+          try {
+            const photoData = await api.get(`/api/sub-admin/service-requests/${id}/photos`);
+            if (!ignore) setPhotos(photoData);
+          } catch (err) {
+            // Photos are extra: the rest of the page still works without them
+            if (!ignore) setPhotoError(err.message);
+          }
         }
       } catch (err) {
         if (!ignore) setError(err.message);
@@ -62,12 +78,20 @@ function RequestDetailPage() {
     };
   }, [id, reloadKey]);
 
+  // Fill the form with the customer's preferred day and start time
+  function applyPreference() {
+    const today = toInputValue(new Date()).slice(0, 10);
+    const start = request.preferredStartDate;
+    setDate(start && start >= today ? start : today);
+    setTime(request.preferredTimeFrom || "");
+  }
+
   async function handleSchedule(event) {
     event.preventDefault();
     setFormError("");
     setSuccess("");
 
-        if (!employeeId || !date || !time) {
+    if (!employeeId || !date || !time) {
       setFormError("Please choose an employee, a date and a time.");
       return;
     }
@@ -81,7 +105,8 @@ function RequestDetailPage() {
 
     setSaving(true);
     try {
-      // "2026-12-12T10:00" from the form -> Colombo time for the server
+      // The server checks again that the request is still pending
+      // (the customer may have cancelled or edited it a moment ago)
       const inspection = await api.post("/api/sub-admin/inspections", {
         requestId: id,
         employeeId,
@@ -97,11 +122,34 @@ function RequestDetailPage() {
       setEmployeeId("");
       setDate("");
       setTime("");
-      setReloadKey((key) => key + 1); // show the new status
+      setReloadKey((key) => key + 1);
     } catch (err) {
       setFormError(err.message);
+      setReloadKey((key) => key + 1); // e.g. the customer cancelled: show the real status
     } finally {
       setSaving(false);
+    }
+  }
+
+  // The customer phoned the office to cancel
+  async function handleCancelRequest() {
+    const sure = window.confirm(
+      "Cancel this service request for the customer? A scheduled inspection is cancelled too."
+    );
+    if (!sure) return;
+
+    setCancelling(true);
+    setError("");
+    setSuccess("");
+    try {
+      await api.patch(`/api/sub-admin/service-requests/${id}/cancel`);
+      setRequest((current) => ({ ...current, status: "cancelled" }));
+      setSuccess("Service request cancelled.");
+      setReloadKey((key) => key + 1);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setCancelling(false);
     }
   }
 
@@ -125,6 +173,10 @@ function RequestDetailPage() {
   }
 
   const { customer, location } = request;
+  const hasPreference = Boolean(request.preferredStartDate || request.preferredTimeFrom);
+  const hasMap =
+    typeof location?.latitude === "number" && typeof location?.longitude === "number";
+  const canCancel = ["pending", "inspection_scheduled"].includes(request.status);
 
   return (
     <>
@@ -136,15 +188,21 @@ function RequestDetailPage() {
         <Card title="Request" actions={<StatusBadge status={request.status} />}>
           <dl className="sa-details">
             <dt>Service</dt>
-            <dd>{serviceName(request.serviceCategoryId)}</dd>
+            <dd>{serviceLabel(request)}</dd>
             <dt>Pests</dt>
-            <dd>{pestNames(request.pestCategoryIds)}</dd>
+            <dd>{pestLabel(request)}</dd>
             <dt>Priority</dt>
             <dd className={request.priority === "high" ? "sa-high" : ""}>
               {capitalize(request.priority)}
             </dd>
             <dt>Description</dt>
             <dd>{request.description || "-"}</dd>
+            <dt>Floor</dt>
+            <dd>{request.floorNumber || "-"}</dd>
+            <dt>Preferred days</dt>
+            <dd>{preferredDays(request)}</dd>
+            <dt>Preferred time</dt>
+            <dd>{preferredTimes(request)}</dd>
             <dt>Received</dt>
             <dd>{formatDateTime(request.createdAt)}</dd>
           </dl>
@@ -154,13 +212,35 @@ function RequestDetailPage() {
           <dl className="sa-details">
             <dt>Customer</dt>
             <dd>{customer?.organizationName || customer?.displayName || "-"}</dd>
+            <dt>Contact person</dt>
+            <dd>{customer?.contactPerson || "-"}</dd>
             <dt>Phone</dt>
             <dd>{customer?.contactNumber || "-"}</dd>
+            <dt>Other phone</dt>
+            <dd>{customer?.alternateNumber || "-"}</dd>
+            <dt>Prefers</dt>
+            <dd>{customer?.preferredContactMethod ? contactMethodName(customer.preferredContactMethod) : "-"}</dd>
             <dt>Location</dt>
-            <dd>{location?.name || "-"}</dd>
+            <dd>
+              {location?.name || "-"}
+              {location?.status === "archived" ? " (archived)" : ""}
+            </dd>
             <dt>Address</dt>
             <dd>
               {location ? `${location.addressLine1}, ${location.city}` : "-"}
+              {hasMap && (
+                <>
+                  {" · "}
+                  <a
+                    className="sa-link"
+                    href={`https://www.openstreetmap.org/?mlat=${location.latitude}&mlon=${location.longitude}#map=18/${location.latitude}/${location.longitude}`}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Open map
+                  </a>
+                </>
+              )}
             </dd>
             <dt>Site contact</dt>
             <dd>
@@ -173,8 +253,30 @@ function RequestDetailPage() {
         </Card>
       </div>
 
+      {request.photoCount > 0 && (
+        <Card title={`Photos from the customer (${request.photoCount})`}>
+          <ErrorMessage message={photoError} />
+          <div className="sa-photos">
+            {photos.map((photo, index) => (
+              <img key={photo.id} src={photo.src} alt={`Customer photo ${index + 1}`} />
+            ))}
+          </div>
+        </Card>
+      )}
+
       {request.status === "pending" && (
         <Card title="Schedule inspection">
+          {hasPreference && (
+            <div className="sa-preference">
+              <span>
+                Customer prefers <strong>{preferredDays(request)}</strong>, <strong>{preferredTimes(request)}</strong>
+              </span>
+              <Button variant="secondary" small onClick={applyPreference}>
+                Use this
+              </Button>
+            </div>
+          )}
+
           <form className="sa-form" onSubmit={handleSchedule} noValidate>
             <div className="field">
               <label htmlFor="employee">Employee</label>
@@ -231,6 +333,15 @@ function RequestDetailPage() {
             Go to Inspections →
           </Link>
         </Card>
+      )}
+
+      {canCancel && (
+        <div className="sa-cancel-request">
+          <span>Customer phoned to cancel?</span>
+          <Button variant="danger" small disabled={cancelling} onClick={handleCancelRequest}>
+            {cancelling ? "Cancelling..." : "Cancel request"}
+          </Button>
+        </div>
       )}
     </>
   );
