@@ -20,10 +20,19 @@ const FILTERS = [
   { value: "", label: "All" },
 ];
 
+// Duration of the leave (leaveType)
 const LEAVE_TYPES = {
   one_day: "One day",
   half_day: "Half day",
   multiple_days: "Multiple days",
+};
+
+// Kind of leave (leaveCategory). Older requests have none: "Not specified".
+const LEAVE_CATEGORIES = {
+  annual: "Annual leave",
+  sick: "Sick leave",
+  casual: "Casual leave",
+  other: "Other",
 };
 
 // "2026-12-21" -> "21 Dec 2026" (dates are stored as plain YYYY-MM-DD text)
@@ -121,6 +130,7 @@ function LeaveRequests() {
             <thead>
               <tr>
                 <th>Employee</th>
+                <th>Category</th>
                 <th>Type</th>
                 <th>Dates</th>
                 <th>Reason</th>
@@ -132,6 +142,11 @@ function LeaveRequests() {
               {requests.map((request) => (
                 <tr key={request.id}>
                   <td className="leave-employee">{request.employeeName}</td>
+                  <td>
+                    {LEAVE_CATEGORIES[request.leaveCategory] || (
+                      <span className="text-muted">Not specified</span>
+                    )}
+                  </td>
                   <td>{LEAVE_TYPES[request.leaveType] || request.leaveType}</td>
                   <td className="leave-dates">
                     {request.startDate === request.endDate
