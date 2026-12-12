@@ -84,4 +84,40 @@ router.patch("/inspections/:id/cancel", async (req, res) => {
   });
 });
 
+// ---------- Added on 12 Dec ----------
+
+// GET /api/sub-admin/service-requests/:id/photos   (the customer's photos)
+router.get("/service-requests/:id/photos", async (req, res) => {
+  const photos = await subAdmin.listRequestPhotos(req.params.id);
+
+  res.status(200).json({
+    success: true,
+    message: "Photos retrieved",
+    data: photos,
+  });
+});
+
+// PATCH /api/sub-admin/service-requests/:id/cancel   (customer asked by phone)
+router.patch("/service-requests/:id/cancel", async (req, res) => {
+  const request = await subAdmin.cancelServiceRequest(req.params.id, req.user.uid);
+
+  res.status(200).json({
+    success: true,
+    message: "Service request cancelled",
+    data: request,
+  });
+});
+
+// PATCH /api/sub-admin/inspections/:id
+// Body: { "employeeId": "...", "scheduledAt": "..." } (one or both)
+router.patch("/inspections/:id", async (req, res) => {
+  const inspection = await subAdmin.updateInspection(req.params.id, req.body || {});
+
+  res.status(200).json({
+    success: true,
+    message: "Inspection updated",
+    data: inspection,
+  });
+});
+
 export default router;

@@ -232,6 +232,140 @@ export function createSubAdminService(db) {
     return toPlain(await inspectionRef.get());
   }
 
+    // ---------- Added on 12 Dec (customer changes + supervisor feedback) ----------
+
+  // Changes the employee and/or the date and time of a scheduled inspection
+  async function updateInspection(id, input) {
+    checkId(id, "Inspection not found");
+
+    const { employeeId, scheduledAt } = input;
+    if (employeeId === undefined && scheduledAt === undefined) {
+      throw httpError(400, "Send employeeId and/or scheduledAt to change");
+    }
+
+    // Only the fields that were sent are changed
+    const changes = { updatedAt: FieldValue.serverTimestamp() };
+
+    let employeeRef = null;
+    if (employeeId !== undefined) {
+      if (typeof employeeId !== "string" || !employeeId || employeeId.includes("/")) {
+        throw httpError(400, "employeeId is required");
+      }
+      employeeRef = db.collection("employees").doc(employeeId);
+      changes.assignedEmployeeId = employeeId;
+    }
+
+    if (scheduledAt !== undefined) {
+      const date = new Date(scheduledAt);
+      if (typeof scheduledAt !== "string" || Number.isNaN(date.getTime())) {
+        throw httpError(400, "scheduledAt must be a valid date and time");
+      }
+      if (date <= new Date()) {
+        throw httpError(400, "scheduledAt must be in the future");
+      }
+      changes.scheduledAt = Timestamp.fromDate(date);
+    }
+
+    const inspectionRef = db.collection("siteInspections").doc(id);
+
+    await db.runTransaction(async (transaction) => {
+      const [inspectionDoc, employeeDoc] = await Promise.all([
+        transaction.get(inspectionRef),
+        employeeRef ? transaction.get(employeeRef) : null,
+      ]);
+
+      if (!inspectionDoc.exists) {
+        throw httpError(404, "Inspection not found");
+      }
+      if (inspectionDoc.data().status !== "scheduled") {
+        throw httpError(409, "Only scheduled inspections can be changed");
+      }
+      if (employeeRef && (!employeeDoc.exists || employeeDoc.data().status !== "active")) {
+        throw httpError(400, "Employee not found or not active");
+      }
+
+      transaction.update(inspectionRef, changes);
+    });
+
+    return toPlain(await inspectionRef.get());
+  }
+
+  // Cancels a whole service request for the customer (they phone the office).
+  // Allowed while pending or inspection_scheduled; a scheduled inspection is
+  // cancelled with it, in the same transaction.
+  async function cancelServiceRequest(id, cancelledByUid) {
+    checkId(id, "Service request not found");
+
+    const requestRef = db.collection("serviceRequests").doc(id);
+
+    await db.runTransaction(async (transaction) => {
+      const requestDoc = await transaction.get(requestRef);
+      if (!requestDoc.exists) {
+        throw httpError(404, "Service request not found");
+      }
+
+      const request = requestDoc.data();
+      if (!["pending", "inspection_scheduled"].includes(request.status)) {
+        throw httpError(409, "Only pending or scheduled requests can be cancelled");
+      }
+
+      // Read the inspection too (reads must come before writes)
+      const inspectionRef = request.inspectionId
+        ? db.collection("siteInspections").doc(request.inspectionId)
+        : null;
+      const inspectionDoc = inspectionRef ? await transaction.get(inspectionRef) : null;
+
+      if (inspectionDoc?.exists) {
+        const inspectionStatus = inspectionDoc.data().status;
+        if (inspectionStatus === "in_progress" || inspectionStatus === "completed") {
+          throw httpError(409, "The inspection has already started, so the request can't be cancelled");
+        }
+        if (inspectionStatus === "scheduled") {
+          transaction.update(inspectionRef, {
+            status: "cancelled",
+            updatedAt: FieldValue.serverTimestamp(),
+          });
+        }
+      }
+
+      transaction.update(requestRef, {
+        status: "cancelled",
+        cancelledByUid,
+        updatedAt: FieldValue.serverTimestamp(),
+      });
+    });
+
+    return toPlain(await requestRef.get());
+  }
+
+  // The customer's photos for a request, ready to show in an <img>:
+  // each one comes as a "data:image/...;base64,..." address
+  async function listRequestPhotos(id) {
+    checkId(id, "Service request not found");
+
+    const snapshot = await db
+      .collection("serviceRequestPhotos")
+      .where("requestId", "==", id)
+      .get();
+
+    return snapshot.docs
+      .map((doc) => {
+        const photo = doc.data();
+        return {
+          id: doc.id,
+          contentType: photo.contentType,
+          sizeBytes: photo.sizeBytes,
+          createdAt:
+            photo.createdAt instanceof Timestamp
+              ? photo.createdAt.toDate().toISOString()
+              : null,
+          src: `data:${photo.contentType};base64,${photo.data}`,
+        };
+      })
+      .filter((photo) => /^image\/(jpeg|png|webp|gif)$/.test(photo.contentType || ""))
+      .sort((a, b) => (a.createdAt || "").localeCompare(b.createdAt || ""));
+  }
+
   return {
     listServiceRequests,
     getServiceRequest,
@@ -239,5 +373,8 @@ export function createSubAdminService(db) {
     scheduleInspection,
     listInspections,
     cancelInspection,
+    updateInspection,
+    cancelServiceRequest,
+    listRequestPhotos,
   };
 }
