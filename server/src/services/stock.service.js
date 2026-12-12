@@ -6,6 +6,7 @@
 //                 "consumption" = stock issued / used (subtracts)
 // Movements are never edited or deleted.
 import { FieldValue } from "firebase-admin/firestore";
+import { hasSafetyDetails } from "./chemicalSafety.service.js";
 
 function httpError(status, message) {
   const error = new Error(message);
@@ -93,6 +94,10 @@ export function createStockService(db) {
     const item = itemDoc.data();
     if (item.itemType !== "chemical") throw httpError(409, "Only chemicals need approval");
     if (item.approvalStatus !== "pending_review") throw httpError(409, "This chemical is already approved");
+    // Supervisor request: no approval without side effects, precautions, first aid and services
+    if (!hasSafetyDetails(item)) {
+      throw httpError(409, "Add the safety details and services first (Safety button), then approve");
+    }
 
     await itemRef.update({
       approvalStatus: "approved",

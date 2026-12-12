@@ -8,6 +8,7 @@
 // ("only verified, relevant, non-expired documents may be shown as verified"):
 //   it is active, verified, not expired, linked to the chemical, and "Customers may see" is ticked.
 // Customers never see stock, SKU or internal notes: only the fields listed below.
+// The Sub Admin's treatment plan uses the same list (services, pests, safety details).
 import { createDocumentsService } from "./documents.service.js";
 
 // Order of document types on the page: the authority registration first
@@ -51,7 +52,22 @@ export function createChemicalsService(db) {
       .map((item) => ({
         id: item.id,
         name: item.name,
+        pestCategoryIds: item.pestCategoryIds || [],
         pests: (item.pestCategoryIds || []).map((id) => pestNames[id]).filter(Boolean),
+        serviceCategoryIds: item.serviceCategoryIds || [],
+        // Safety details for customers and the Sub Admin (null if not filled in yet)
+        safety: item.safety
+          ? {
+              hazardLevel: item.safety.hazardLevel,
+              activeIngredient: item.safety.activeIngredient || "",
+              sideEffects: item.safety.sideEffects,
+              precautions: item.safety.precautions,
+              firstAid: item.safety.firstAid,
+              reEntryHours: item.safety.reEntryHours,
+              extraCareFor: item.safety.extraCareFor || [],
+              source: item.safety.source,
+            }
+          : null,
         documents: (byChemical[item.id] || []).sort(
           (a, b) => TYPE_ORDER.indexOf(a.documentType) - TYPE_ORDER.indexOf(b.documentType)
         ),

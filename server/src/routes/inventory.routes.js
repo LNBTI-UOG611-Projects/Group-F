@@ -8,10 +8,12 @@ import { db } from "../config/firebaseAdmin.js";
 import { verifyToken, authorizeRoles } from "../middleware/auth.js";
 import { createInventoryService } from "../services/inventory.service.js";
 import { createStockService } from "../services/stock.service.js";
+import { createChemicalSafetyService } from "../services/chemicalSafety.service.js";
 
 const router = Router();
 const inventory = createInventoryService(db);
 const stock = createStockService(db);
+const chemicalSafety = createChemicalSafetyService(db);
 
 // Every inventory request needs a valid login (verifyToken)
 // and the Main Admin role (authorizeRoles).
@@ -227,6 +229,18 @@ router.post("/:itemId/movements", async (req, res) => {
     res.status(201).json({ success: true, message: label, data });
   } catch (error) {
     sendStockError(res, error, "record the stock movement");
+  }
+});
+
+// PATCH /api/admin/inventory/:itemId/safety : save a chemical's safety details and services
+// { serviceCategoryIds, hazardLevel, activeIngredient, sideEffects, precautions, firstAid,
+//   reEntryHours, extraCareFor, source }   (chemicalSafety.service.js)
+router.patch("/:itemId/safety", async (req, res) => {
+  try {
+    const data = await chemicalSafety.updateSafety(req.params.itemId, req.body, req.user.uid);
+    res.status(200).json({ success: true, message: "Safety details saved", data });
+  } catch (error) {
+    sendStockError(res, error, "save the safety details");
   }
 });
 
