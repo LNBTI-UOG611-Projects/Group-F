@@ -8,9 +8,24 @@ import StatusBadge from "../../components/common/StatusBadge";
 import LoadingSpinner from "../../components/common/LoadingSpinner";
 import EmptyState from "../../components/common/EmptyState";
 import ErrorMessage from "../../components/common/ErrorMessage";
-import { formatDate, formatDateTime, leaveTypeName, todayInColombo } from "./format";
+import {
+  formatDate,
+  formatDateTime,
+  leaveCategoryName,
+  leaveTypeName,
+  todayInColombo,
+} from "./format";
 import "./employee.css";
 
+// What kind of leave (required, no default)
+const LEAVE_CATEGORIES = [
+  { value: "annual", label: "Annual leave" },
+  { value: "sick", label: "Sick leave" },
+  { value: "casual", label: "Casual leave" },
+  { value: "other", label: "Other" },
+];
+
+// How long the leave is
 const LEAVE_TYPES = [
   { value: "one_day", label: "One day" },
   { value: "half_day", label: "Half day" },
@@ -27,6 +42,7 @@ function LeavePage() {
   const [cancellingId, setCancellingId] = useState(null);
 
   // New request form
+  const [leaveCategory, setLeaveCategory] = useState(""); // empty = not chosen yet
   const [leaveType, setLeaveType] = useState("one_day");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
@@ -62,12 +78,14 @@ function LeavePage() {
 
     // Check the form in the browser first (the server checks again)
     const errors = {};
+    if (!leaveCategory) errors.leaveCategory = "Please choose a leave category";
     if (!startDate) errors.startDate = "Please choose a date.";
+    else if (startDate < todayInColombo()) errors.startDate = "Leave cannot start in the past.";
     if (isMultiple && !endDate) errors.endDate = "Please choose an end date.";
     if (isMultiple && startDate && endDate && endDate <= startDate) {
       errors.endDate = "The end date must be after the start date.";
     }
-    if (!reason.trim()) errors.reason = "Please give a reason.";
+    if (!reason.trim()) errors.reason = "Please give the details.";
     setFormErrors(errors);
     if (Object.keys(errors).length > 0) return;
 
@@ -77,12 +95,15 @@ function LeavePage() {
     try {
       // For one day / half day the server sets endDate = startDate
       await api.post("/api/employee/leave-requests", {
+        leaveCategory,
         leaveType,
         startDate,
         ...(isMultiple ? { endDate } : {}),
         reason,
       });
       setSuccess("Leave request sent. The Main Admin will approve or reject it.");
+      setLeaveCategory("");
+      setFormErrors({});
       setLeaveType("one_day");
       setStartDate("");
       setEndDate("");
@@ -127,6 +148,24 @@ function LeavePage() {
         <Card title="Request leave">
           <form onSubmit={handleSubmit} noValidate>
             <div className="field">
+              <label htmlFor="leaveCategory">Leave category</label>
+              <select
+                id="leaveCategory"
+                value={leaveCategory}
+                onChange={(e) => setLeaveCategory(e.target.value)}
+                aria-invalid={formErrors.leaveCategory ? "true" : undefined}
+              >
+                <option value="">Choose...</option>
+                {LEAVE_CATEGORIES.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+              {formErrors.leaveCategory && <p className="field-error">{formErrors.leaveCategory}</p>}
+            </div>
+
+            <div className="field">
               <label htmlFor="leaveType">Type</label>
               <select id="leaveType" value={leaveType} onChange={(e) => setLeaveType(e.target.value)}>
                 {LEAVE_TYPES.map((option) => (
@@ -160,13 +199,14 @@ function LeavePage() {
             )}
 
             <div className="field">
-              <label htmlFor="reason">Reason</label>
+              <label htmlFor="reason">Details</label>
               <textarea
                 id="reason"
                 rows={3}
                 maxLength={500}
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
+                placeholder="Why do you need this leave?"
                 aria-invalid={formErrors.reason ? "true" : undefined}
               />
               {formErrors.reason && <p className="field-error">{formErrors.reason}</p>}
@@ -197,7 +237,9 @@ function LeavePage() {
                     <StatusBadge status={request.status} />
                   </div>
 
-                  <p className="emp-item-title">{leaveTypeName(request.leaveType)}</p>
+                  <p className="emp-item-title">
+                    {leaveCategoryName(request.leaveCategory)} · {leaveTypeName(request.leaveType)}
+                  </p>
                   <p className="text-muted">{request.reason}</p>
 
                   <div className="emp-item-bottom">

@@ -16,6 +16,15 @@ const PEST_NAMES = {
   bedbugs: "Bed Bugs",
 };
 
+// Kind of leave (leaveCategory)
+const LEAVE_CATEGORY_NAMES = {
+  annual: "Annual leave",
+  sick: "Sick leave",
+  casual: "Casual leave",
+  other: "Other",
+};
+
+// How long the leave is (leaveType)
 const LEAVE_TYPE_NAMES = {
   one_day: "One day",
   half_day: "Half day",
@@ -31,6 +40,11 @@ export function serviceName(id) {
 export function pestNames(ids) {
   if (!Array.isArray(ids) || ids.length === 0) return "-";
   return ids.map((id) => PEST_NAMES[id] || id).join(", ");
+}
+
+// "sick" -> "Sick leave". Older requests have no category: "Not specified".
+export function leaveCategoryName(code) {
+  return LEAVE_CATEGORY_NAMES[code] || "Not specified";
 }
 
 // "one_day" -> "One day"
