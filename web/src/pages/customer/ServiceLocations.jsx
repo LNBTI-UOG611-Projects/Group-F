@@ -12,6 +12,7 @@ import LoadingSpinner from "../../components/common/LoadingSpinner";
 import EmptyState from "../../components/common/EmptyState";
 import ErrorMessage from "../../components/common/ErrorMessage";
 import LocationMap from "./LocationMap";
+import { useConfirm } from "../../components/common/feedback";
 import { matchesSearch } from "./requestOptions";
 import "./customer.css";
 
@@ -36,6 +37,7 @@ function mapLink(location) {
 }
 
 function ServiceLocations() {
+  const confirm = useConfirm(); // our own confirmation pop-up (not the browser's)
   const [locations, setLocations] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -151,7 +153,13 @@ function ServiceLocations() {
 
   // Archive (we never delete records), then reload the list
   async function handleArchive(location) {
-    if (!window.confirm(`Archive "${location.name}"? It will move to the Archived tab.`)) {
+    const ok = await confirm({
+      title: "Archive this location?",
+      message: `"${location.name}" will move to the Archived tab. You can restore it later.`,
+      confirmLabel: "Archive",
+      tone: "danger",
+    });
+    if (!ok) {
       return;
     }
     setError("");
