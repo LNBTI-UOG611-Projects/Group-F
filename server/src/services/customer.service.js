@@ -10,6 +10,18 @@ const PHOTOS = "serviceRequestPhotos"; // photos are kept apart so request lists
 const PRIORITIES = ["low", "medium", "high"];
 const OTHER = "other"; // "Other" choice for service category and pest type
 
+// Who is at the premises (supervisor request). Only yes/no answers and an optional note,
+// so we collect just what is needed to plan a safe treatment, no names or medical details.
+// The Sub Admin's treatment plan compares these with each chemical's "extra care" list.
+const HOUSEHOLD_KEYS = [
+  "childrenPresent",
+  "olderAdultsPresent",
+  "pregnantPresent",
+  "petsPresent",
+  "foodAreasPresent",
+  "breathingProblemsPresent",
+];
+
 // Shown when a customer tries to edit or cancel a request that is no longer "pending"
 const LOCKED_MESSAGE =
   "This request has already been scheduled, so it can't be edited or cancelled. " +
@@ -321,6 +333,8 @@ async function checkRequestFields(customerId, body) {
     }
   }
 
+  const householdSafety = checkHousehold(body.householdSafety);
+
   // Optional floor number, e.g. "Ground" or "3"
   const floorNumber = typeof body.floorNumber === "string" ? body.floorNumber.trim() : "";
   if (floorNumber.length > 20) {
@@ -337,7 +351,28 @@ async function checkRequestFields(customerId, body) {
     otherPestType,
     description,
     priority,
+    householdSafety,
   };
+}
+
+// Checks the "Who is at the premises?" answers: every answer is true or false (missing = false)
+function checkHousehold(value) {
+  if (value === undefined || value === null) value = {};
+  if (typeof value !== "object" || Array.isArray(value)) {
+    throw httpError(400, "Household details are not valid");
+  }
+  const answers = {};
+  for (const key of HOUSEHOLD_KEYS) {
+    const answer = value[key] ?? false;
+    if (typeof answer !== "boolean") throw httpError(400, "Household answers must be yes or no");
+    answers[key] = answer;
+  }
+  const otherConcerns = typeof value.otherConcerns === "string" ? value.otherConcerns.trim() : "";
+  if (otherConcerns.length > 300) {
+    throw httpError(400, "Other concerns must be 300 characters or less");
+  }
+  answers.otherConcerns = otherConcerns;
+  return answers;
 }
 
 // Today's date in Sri Lanka as "YYYY-MM-DD" (en-CA formats dates that way)
@@ -522,4 +557,90 @@ export async function deleteRequestPhoto(customerId, requestId, photoId) {
   await photo.ref.delete();
   await request.ref.update({ photoCount: FieldValue.increment(-1), updatedAt: FieldValue.serverTimestamp() });
   return { id: photoId };
+}
+
+
+// ---------- Treatment plans and my permission (supervisor request) ----------
+// The Sub Admin sends a plan after the inspection (treatmentProposals/{inspectionId}).
+// I read the chemicals, side effects and precautions, then agree or decline.
+// Every answer is also kept as a record in treatmentConsents (who, when, which version).
+
+const PLANS = "treatmentProposals";
+const CONSENTS = "treatmentConsents";
+
+// Plan -> JSON, with all timestamps as ISO text
+function planJson(doc) {
+  const data = doc.data();
+  const iso = (value) => (value && value.toDate ? value.toDate().toISOString() : value ?? null);
+  return { id: doc.id, ...data, createdAt: iso(data.createdAt), updatedAt: iso(data.updatedAt),
+    decidedAt: iso(data.decidedAt), treatmentCompletedAt: iso(data.treatmentCompletedAt) };
+}
+
+// All plans for my requests, newest first, with the location name
+export async function listTreatmentPlans(customerId) {
+  const [plans, locations] = await Promise.all([
+    db.collection(PLANS).where("customerId", "==", customerId).get(),
+    db.collection(LOCATIONS).where("customerId", "==", customerId).get(),
+  ]);
+  const locationNames = Object.fromEntries(locations.docs.map((doc) => [doc.id, doc.data().name]));
+
+  return plans.docs
+    .map((doc) => ({ ...planJson(doc), locationName: locationNames[doc.data().locationId] || "-" }))
+    .sort((a, b) => (b.updatedAt || "").localeCompare(a.updatedAt || ""));
+}
+
+// Agree or decline one plan.
+// Body: { decision: "accepted" | "declined", version: 2, acknowledged: true }
+// "version" makes sure I answer the plan I actually read: if the Sub Admin changed it
+// in the meantime, the answer is refused and I must read the new version.
+export async function decideTreatmentPlan(customerId, planId, body = {}, uid) {
+  const { decision, version, acknowledged } = body;
+  if (decision !== "accepted" && decision !== "declined") {
+    throw httpError(400, 'Decision must be "accepted" or "declined"');
+  }
+  if (decision === "accepted" && acknowledged !== true) {
+    throw httpError(400, "Please confirm that you have read the side effects and precautions");
+  }
+  if (!Number.isInteger(version)) {
+    throw httpError(400, "Plan version is required");
+  }
+  if (typeof planId !== "string" || !planId || planId.includes("/")) {
+    throw httpError(404, "Treatment plan not found");
+  }
+
+  const planRef = db.collection(PLANS).doc(planId);
+  const consentRef = db.collection(CONSENTS).doc(); // new record
+
+  await db.runTransaction(async (transaction) => {
+    const planDoc = await transaction.get(planRef);
+    if (!planDoc.exists || planDoc.data().customerId !== customerId) {
+      throw httpError(404, "Treatment plan not found");
+    }
+    const plan = planDoc.data();
+    if (plan.version !== version) {
+      throw httpError(409, "This plan has been changed. Please read the new version and answer again.");
+    }
+    if (plan.status !== "awaiting_consent") {
+      throw httpError(409, "You have already answered this plan");
+    }
+
+    transaction.set(consentRef, {
+      proposalId: planId,
+      proposalVersion: plan.version,
+      inspectionId: plan.inspectionId,
+      customerId,
+      decision,
+      acknowledgedPrecautions: decision === "accepted",
+      decidedByUid: uid,
+      decidedAt: FieldValue.serverTimestamp(),
+      createdAt: FieldValue.serverTimestamp(),
+    });
+    transaction.update(planRef, {
+      status: decision,
+      decidedAt: FieldValue.serverTimestamp(),
+      updatedAt: FieldValue.serverTimestamp(),
+    });
+  });
+
+  return planJson(await planRef.get());
 }

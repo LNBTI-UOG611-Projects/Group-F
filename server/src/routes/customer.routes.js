@@ -167,4 +167,25 @@ router.use((err, req, res, next) => {
   next(err);
 });
 
+// ---------- Treatment plans (my permission before chemicals are used) ----------
+
+// GET /api/customers/treatment-plans
+router.get("/treatment-plans", async (req, res) => {
+  const plans = await customerService.listTreatmentPlans(req.user.customerId);
+  res.status(200).json({ success: true, message: "Treatment plans retrieved", data: plans });
+});
+
+// PATCH /api/customers/treatment-plans/:id/decision
+// Body: { decision: "accepted" | "declined", version, acknowledged }
+router.patch("/treatment-plans/:id/decision", async (req, res) => {
+  const plan = await customerService.decideTreatmentPlan(
+    req.user.customerId,
+    req.params.id,
+    req.body,
+    req.user.uid
+  );
+  const message = plan.status === "accepted" ? "Thank you, you agreed to the treatment" : "You declined the treatment";
+  res.status(200).json({ success: true, message, data: plan });
+});
+
 export default router;
