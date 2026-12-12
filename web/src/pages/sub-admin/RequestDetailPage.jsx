@@ -8,6 +8,7 @@ import Button from "../../components/common/Button";
 import StatusBadge from "../../components/common/StatusBadge";
 import LoadingSpinner from "../../components/common/LoadingSpinner";
 import ErrorMessage from "../../components/common/ErrorMessage";
+import { useConfirm, useToast } from "../../components/common/feedback";
 import {
   capitalize,
   contactMethodName,
@@ -22,6 +23,8 @@ import "./subAdmin.css";
 
 function RequestDetailPage() {
   const { id } = useParams(); // the :id part of the address
+  const confirm = useConfirm(); // our in-app pop-up (instead of the browser's)
+  const toast = useToast(); // short messages in the corner
 
   const [request, setRequest] = useState(null);
   const [employees, setEmployees] = useState([]);
@@ -37,7 +40,6 @@ function RequestDetailPage() {
   const [time, setTime] = useState("");
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
-  const [success, setSuccess] = useState("");
   const [cancelling, setCancelling] = useState(false);
 
   // Load the request and the employees, then the photos if there are any
@@ -89,7 +91,6 @@ function RequestDetailPage() {
   async function handleSchedule(event) {
     event.preventDefault();
     setFormError("");
-    setSuccess("");
 
     if (!employeeId || !date || !time) {
       setFormError("Please choose an employee, a date and a time.");
@@ -118,7 +119,7 @@ function RequestDetailPage() {
         status: "inspection_scheduled",
         inspectionId: inspection.id,
       }));
-      setSuccess("Inspection scheduled. The employee can now see it.");
+      toast.success("Inspection scheduled. The employee can now see it.");
       setEmployeeId("");
       setDate("");
       setTime("");
@@ -133,18 +134,21 @@ function RequestDetailPage() {
 
   // The customer phoned the office to cancel
   async function handleCancelRequest() {
-    const sure = window.confirm(
-      "Cancel this service request for the customer? A scheduled inspection is cancelled too."
-    );
+        const sure = await confirm({
+      title: "Cancel this service request?",
+      message: "Do this only when the customer has asked to cancel. A scheduled inspection is cancelled too.",
+      confirmLabel: "Cancel request",
+      cancelLabel: "Keep it",
+      tone: "danger",
+    });
     if (!sure) return;
 
     setCancelling(true);
     setError("");
-    setSuccess("");
     try {
       await api.patch(`/api/sub-admin/service-requests/${id}/cancel`);
       setRequest((current) => ({ ...current, status: "cancelled" }));
-      setSuccess("Service request cancelled.");
+      toast.success("Service request cancelled.");
       setReloadKey((key) => key + 1);
     } catch (err) {
       setError(err.message);
@@ -182,7 +186,6 @@ function RequestDetailPage() {
     <>
       {backLink}
       <ErrorMessage message={error} />
-      {success && <p className="sa-success" role="status">{success}</p>}
 
       <div className="sa-grid">
         <Card title="Request" actions={<StatusBadge status={request.status} />}>

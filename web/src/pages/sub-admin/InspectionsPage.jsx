@@ -11,6 +11,7 @@ import EmptyState from "../../components/common/EmptyState";
 import ErrorMessage from "../../components/common/ErrorMessage";
 import { formatDateTime, toInputValue } from "./format";
 import "./subAdmin.css";
+import { useConfirm, useToast } from "../../components/common/feedback";
 
 const STATUS_OPTIONS = [
   { value: "", label: "All" },
@@ -21,12 +22,13 @@ const STATUS_OPTIONS = [
 ];
 
 function InspectionsPage() {
+  const confirm = useConfirm(); // our in-app pop-up (instead of the browser's)
+  const toast = useToast(); // short messages in the corner
   const [status, setStatus] = useState("scheduled");
   const [inspections, setInspections] = useState([]);
   const [employees, setEmployees] = useState([]); // [{ id, fullName, employeeCode }]
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
   const [reloadKey, setReloadKey] = useState(0);
   const [cancellingId, setCancellingId] = useState(null);
 
@@ -82,7 +84,7 @@ function InspectionsPage() {
     setEditDate(current.slice(0, 10)); // "2026-12-12"
     setEditTime(current.slice(11, 16)); // "10:00"
     setError("");
-    setSuccess("");
+    
   }
 
   function stopEdit() {
@@ -91,7 +93,7 @@ function InspectionsPage() {
 
   async function handleSave(inspection) {
     setError("");
-    setSuccess("");
+    
 
     if (!editEmployeeId || !editDate || !editTime) {
       setError("Please choose an employee, a date and a time.");
@@ -110,7 +112,7 @@ function InspectionsPage() {
         employeeId: editEmployeeId,
         scheduledAt: `${when}:00+05:30`,
       });
-      setSuccess("Inspection updated.");
+      toast.success("Inspection updated.");
       setEditingId(null);
       setReloadKey((key) => key + 1);
     } catch (err) {
@@ -121,17 +123,21 @@ function InspectionsPage() {
   }
 
   async function handleCancel(inspection) {
-    const sure = window.confirm(
-      "Cancel this inspection? The request will go back to Pending."
-    );
+        const sure = await confirm({
+      title: "Cancel this inspection?",
+      message: "The request will go back to Pending, so you can schedule it again.",
+      confirmLabel: "Cancel inspection",
+      cancelLabel: "Keep it",
+      tone: "danger",
+    });     
     if (!sure) return;
 
     setCancellingId(inspection.id);
     setError("");
-    setSuccess("");
+  
     try {
       await api.patch(`/api/sub-admin/inspections/${inspection.id}/cancel`);
-      setSuccess("Inspection cancelled. The request is back to Pending.");
+      toast.success("Inspection cancelled. The request is back to Pending.");
       setReloadKey((key) => key + 1);
     } catch (err) {
       setError(err.message);
@@ -161,8 +167,7 @@ function InspectionsPage() {
 
   return (
     <Card title="Inspections" actions={filter}>
-      <ErrorMessage message={error} />
-      {success && <p className="sa-success" role="status">{success}</p>}
+      <ErrorMessage message={error} />   
 
       {loading ? (
         <LoadingSpinner text="Loading inspections..." />
