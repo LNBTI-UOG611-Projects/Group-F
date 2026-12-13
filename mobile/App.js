@@ -1,57 +1,120 @@
+// Owner: Sasindi (Employee). The Employee mobile app (React Native + Expo).
+// App.js decides which screen to show: Login, or the 4 tabs at the bottom
+// (Today, Assignments, Leave, Profile), or one inspection.
+// It also keeps the sample data, so a change on one screen shows on the others.
 import { StatusBar } from "expo-status-bar";
 import { useState } from "react";
-import { Alert, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { colors } from "./src/theme/colors";
+import { sampleEmployee, sampleInspections, sampleLeaveRequests } from "./src/data/sampleData";
+import LoginScreen from "./src/screens/LoginScreen";
+import TodayScreen from "./src/screens/TodayScreen";
+import AssignmentsScreen from "./src/screens/AssignmentsScreen";
+import InspectionScreen from "./src/screens/InspectionScreen";
+import LeaveScreen from "./src/screens/LeaveScreen";
+import ProfileScreen from "./src/screens/ProfileScreen";
+
+const TABS = [
+  { key: "today", label: "Today", icon: "◉" },
+  { key: "assignments", label: "Assignments", icon: "☰" },
+  { key: "leave", label: "Leave", icon: "✎" },
+  { key: "profile", label: "Profile", icon: "☺" },
+];
 
 export default function App() {
-  // What the user types is kept in "state" so the screen can update.
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
+  const [loggedIn, setLoggedIn] = useState(false);
+  const [tab, setTab] = useState("today");
+  const [openId, setOpenId] = useState(null); // the inspection that is open, or null
+  const [inspections, setInspections] = useState(sampleInspections);
+  const [leaveRequests, setLeaveRequests] = useState(sampleLeaveRequests);
 
-  function handleSignIn() {
-    // Placeholder: the real login (Firebase + our server) is connected later.
-    Alert.alert("Not connected yet", "Login will be connected to the server soon.");
+  // Replace one inspection in the list after Start / Update / Complete
+  function updateInspection(changed) {
+    setInspections(inspections.map((i) => (i.id === changed.id ? changed : i)));
+  }
+
+  function addLeave(request) {
+    setLeaveRequests([request, ...leaveRequests]);
+  }
+
+  function cancelLeave(id) {
+    setLeaveRequests(leaveRequests.map((r) => (r.id === id ? { ...r, status: "cancelled" } : r)));
+  }
+
+  function logout() {
+    setLoggedIn(false);
+    setTab("today");
+    setOpenId(null);
+  }
+
+  if (!loggedIn) {
+    return (
+      <>
+        <LoginScreen onLogin={() => setLoggedIn(true)} />
+        <StatusBar style="light" />
+      </>
+    );
+  }
+
+  // One inspection is open: show it full screen (with a Back button)
+  const openInspection = inspections.find((i) => i.id === openId);
+  let screen;
+  if (openInspection) {
+    screen = (
+      <InspectionScreen
+        key={openInspection.id}
+        inspection={openInspection}
+        onBack={() => setOpenId(null)}
+        onChange={updateInspection}
+      />
+    );
+  } else if (tab === "assignments") {
+    screen = <AssignmentsScreen inspections={inspections} onOpenInspection={setOpenId} />;
+  } else if (tab === "leave") {
+    screen = <LeaveScreen leaveRequests={leaveRequests} onAdd={addLeave} onCancel={cancelLeave} />;
+  } else if (tab === "profile") {
+    screen = (
+      <ProfileScreen
+        employee={sampleEmployee}
+        inspections={inspections}
+        leaveRequests={leaveRequests}
+        onLogout={logout}
+      />
+    );
+  } else {
+    screen = (
+      <TodayScreen
+        employee={sampleEmployee}
+        inspections={inspections}
+        leaveRequests={leaveRequests}
+        onOpenInspection={setOpenId}
+      />
+    );
   }
 
   return (
-    <View style={styles.screen}>
-      {/* Burgundy top bar with the company name */}
-      <View style={styles.topBar}>
-        <Text style={styles.brand}>PCI Colombo</Text>
-        <Text style={styles.subtitle}>Employee App</Text>
-      </View>
+    <View style={styles.app}>
+      <View style={styles.body}>{screen}</View>
 
-      {/* White card with the login form */}
-      <View style={styles.card}>
-        <Text style={styles.heading}>Sign in</Text>
-
-        <Text style={styles.label}>Email</Text>
-        <TextInput
-          style={styles.input}
-          value={email}
-          onChangeText={setEmail}
-          placeholder="name@example.com"
-          placeholderTextColor={colors.textMuted}
-          keyboardType="email-address"
-          autoCapitalize="none"
-        />
-
-        <Text style={styles.label}>Password</Text>
-        <TextInput
-          style={styles.input}
-          value={password}
-          onChangeText={setPassword}
-          placeholder="Password"
-          placeholderTextColor={colors.textMuted}
-          secureTextEntry
-        />
-
-        <Pressable
-          style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}
-          onPress={handleSignIn}
-        >
-          <Text style={styles.buttonText}>Sign in</Text>
-        </Pressable>
+      {/* Bottom tabs */}
+      <View style={styles.tabBar}>
+        {TABS.map((t) => {
+          const active = tab === t.key && !openInspection;
+          return (
+            <Pressable
+              key={t.key}
+              style={styles.tab}
+              onPress={() => {
+                setOpenId(null);
+                setTab(t.key);
+              }}
+            >
+              <Text style={[styles.tabIcon, active && styles.tabActive]}>{t.icon}</Text>
+              <Text style={[styles.tabLabel, active && styles.tabActive]}>{t.label}</Text>
+              {active && <View style={styles.tabMarker} />}
+            </Pressable>
+          );
+        })}
       </View>
 
       <StatusBar style="light" />
@@ -60,43 +123,19 @@ export default function App() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background },
-  topBar: {
-    backgroundColor: colors.primary,
-    paddingTop: 64,
-    paddingBottom: 32,
-    paddingHorizontal: 24,
-  },
-  brand: { color: colors.onPrimary, fontSize: 28, fontWeight: "700" },
-  subtitle: { color: colors.onPrimary, fontSize: 16, marginTop: 4 },
-  card: {
+  app: { flex: 1, backgroundColor: colors.background },
+  body: { flex: 1 },
+  tabBar: {
+    flexDirection: "row",
     backgroundColor: colors.surface,
-    margin: 24,
-    padding: 24,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: colors.border,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+    paddingBottom: 24, // space for the phone's home bar
+    paddingTop: 8,
   },
-  heading: { color: colors.primary, fontSize: 22, fontWeight: "700", marginBottom: 16 },
-  label: { color: colors.text, fontSize: 14, fontWeight: "600", marginBottom: 6 },
-  input: {
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    height: 48,
-    color: colors.text,
-    marginBottom: 16,
-  },
-  button: {
-    backgroundColor: colors.primary,
-    height: 48,
-    borderRadius: 10,
-    alignItems: "center",
-    justifyContent: "center",
-    marginTop: 8,
-  },
-  buttonPressed: { backgroundColor: colors.primaryDark },
-  buttonText: { color: colors.onPrimary, fontSize: 16, fontWeight: "600" },
+  tab: { flex: 1, alignItems: "center", minHeight: 48, justifyContent: "center" },
+  tabIcon: { fontSize: 20, color: colors.textMuted },
+  tabLabel: { fontSize: 12, color: colors.textMuted, marginTop: 2 },
+  tabActive: { color: colors.primary, fontWeight: "700" },
+  tabMarker: { width: 24, height: 3, borderRadius: 2, backgroundColor: colors.accent, marginTop: 4 },
 });
