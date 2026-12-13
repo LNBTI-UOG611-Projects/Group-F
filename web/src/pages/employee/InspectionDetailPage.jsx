@@ -10,6 +10,7 @@ import StatusBadge from "../../components/common/StatusBadge";
 import LoadingSpinner from "../../components/common/LoadingSpinner";
 import ErrorMessage from "../../components/common/ErrorMessage";
 import { useConfirm, useToast } from "../../components/common/feedback";
+import TreatmentCard from "./TreatmentCard";
 import { capitalize, formatDateTime, pestNames, serviceName } from "./format";
 import "./employee.css";
 
@@ -41,6 +42,16 @@ function buildTimeline(inspection) {
 
   return steps;
 }
+
+// The customer's "Who is at the premises?" answers -> words
+const HOUSEHOLD = [
+  ["childrenPresent", "Children"],
+  ["olderAdultsPresent", "Older adults"],
+  ["pregnantPresent", "Someone pregnant"],
+  ["petsPresent", "Pets"],
+  ["foodAreasPresent", "Food areas"],
+  ["breathingProblemsPresent", "Breathing problems or allergies"],
+];
 
 function InspectionDetailPage() {
   const { id } = useParams(); // the inspection ID from the address /employee/inspections/:id
@@ -186,6 +197,8 @@ function InspectionDetailPage() {
 
   const { location, request } = inspection;
   const timeline = buildTimeline(inspection);
+  const household = request?.householdSafety;
+  const atPremises = household ? HOUSEHOLD.filter(([key]) => household[key]).map(([, label]) => label) : [];
 
   return (
     <div className="emp-print-area">
@@ -236,6 +249,12 @@ function InspectionDetailPage() {
 
             <dt>Problem</dt>
             <dd>{request?.description || "-"}</dd>
+
+            <dt>At the premises</dt>
+            <dd className={atPremises.length ? "emp-high" : ""}>
+              {household ? (atPremises.length ? atPremises.join(", ") : "None of the listed groups") : "-"}
+              {household?.otherConcerns && <span className="text-muted"> · {household.otherConcerns}</span>}
+            </dd>
           </dl>
         </Card>
 
@@ -342,6 +361,11 @@ function InspectionDetailPage() {
               <dd className="emp-findings">{inspection.findings}</dd>
             </dl>
           </Card>
+        )}
+
+        {/* After the inspection: the treatment plan, the customer's answer and the safety checklist */}
+        {inspection.status === "completed" && (
+          <TreatmentCard inspectionId={id} plan={inspection.treatmentPlan} onUpdated={setInspection} />
         )}
       </div>
     </div>
