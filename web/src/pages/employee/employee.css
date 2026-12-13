@@ -236,3 +236,8 @@ a.emp-item:hover {
     display: none !important;
   }
 }
+
+/* ---------- Work History / Dashboard ---------- */
+.emp-section {
+  margin-bottom: var(--space-4);
+}
