@@ -68,8 +68,8 @@ const emptyForm = {
   preferredTimeTo: "",
   serviceCategoryId: "",
   otherServiceCategory: "", // only used when the category is "Other"
-  pestCategoryIds: [],
-  otherPestType: "", // only used when "Other" pest is ticked
+  pestCategoryIds: [], // always one pest: each pest needs a different chemical treatment
+  otherPestType: "", // only used when "Other" pest is chosen
   priority: "medium",
   description: "",
   householdSafety: {}, // "Who is at the premises?" answers (HouseholdSafetyFields.jsx)
@@ -165,13 +165,13 @@ function ServiceRequests() {
     setFormData({ ...formData, ...changes });
   }
 
-  // Adds the pest ID if it is not ticked yet, removes it if it is
+  // Only one pest per request (each pest needs a different chemical treatment).
+  // We still save it as an array with one ID, because the data contract says pestCategoryIds (array).
   function handlePestChange(pestId) {
     setFormData({
       ...formData,
-      pestCategoryIds: formData.pestCategoryIds.includes(pestId)
-        ? formData.pestCategoryIds.filter((item) => item !== pestId)
-        : [...formData.pestCategoryIds, pestId],
+      pestCategoryIds: [pestId],
+      otherPestType: pestId === OTHER_ID ? formData.otherPestType : "", // typed pest only for "Other"
     });
   }
 
@@ -190,7 +190,7 @@ function ServiceRequests() {
       preferredTimeTo: request.preferredTimeTo || "",
       serviceCategoryId: request.serviceCategoryId,
       otherServiceCategory: request.otherServiceCategory || "",
-      pestCategoryIds: request.pestCategoryIds || [],
+      pestCategoryIds: (request.pestCategoryIds || []).slice(0, 1), // older requests may have more than one
       otherPestType: request.otherPestType || "",
       priority: request.priority,
       description: request.description,
@@ -275,7 +275,7 @@ function ServiceRequests() {
     setMessage("");
 
     if (formData.pestCategoryIds.length === 0) {
-      setError("Please select at least one pest type.");
+      setError("Please choose a pest type.");
       return;
     }
     if (formData.preferredEndDate < formData.preferredStartDate) {
@@ -518,12 +518,16 @@ function ServiceRequests() {
               </div>
 
               <div className="cu-full cu-pest-group">
-                <span className="cu-label">Pest type(s) *</span>
-                <div className="cu-pests">
+                <span className="cu-label" id="pest-label">Pest type *</span>
+                <span className="text-muted cu-household-hint">
+                  Choose one pest. Each pest needs a different treatment, so please send a separate request for another pest.
+                </span>
+                <div className="cu-pests" role="radiogroup" aria-labelledby="pest-label">
                   {pestCategories.map((pest) => (
                     <label className="cu-pest" key={pest.id}>
                       <input
-                        type="checkbox"
+                        type="radio"
+                        name="pestCategoryId"
                         checked={formData.pestCategoryIds.includes(pest.id)}
                         onChange={() => handlePestChange(pest.id)}
                       />
