@@ -3,6 +3,7 @@ import { Link, Navigate, useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { ROLE_HOME } from "../../config/roles";
 import GoogleSignIn from "./GoogleSignIn";
+import ForgotPassword from "./ForgotPassword";
 import "./Login.css";
 import "./Register.css"; // shared "auth-switch" link style
 
@@ -16,6 +17,7 @@ function Login() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [googleNeedsPhone, setGoogleNeedsPhone] = useState(false); // new Google customer: phone step
+  const [showForgot, setShowForgot] = useState(false); // true = show the "Forgot password?" panel
 
   // Already logged in? Go straight to your own pages.
   if (!authLoading && user) {
@@ -72,6 +74,11 @@ function Login() {
           <p>Pest Control Service Management System</p>
         </Link>
 
+        {/* "Forgot password?" replaces the sign-in form until the user goes back */}
+        {showForgot ? (
+          <ForgotPassword initialEmail={email} onBack={() => setShowForgot(false)} />
+        ) : (
+        <>
         <h2>Welcome Back</h2>
         <p className="login-subtitle">Sign in to access your dashboard</p>
 
@@ -110,6 +117,10 @@ function Login() {
             </button>
           </div>
 
+          <button type="button" className="forgot-link" onClick={() => setShowForgot(true)}>
+            Forgot password?
+          </button>
+
           {error && (
             <p className="login-error" role="alert">
               {error}
@@ -128,6 +139,8 @@ function Login() {
           <p className="auth-switch">
             New customer? <Link to="/register">Create an account</Link>
           </p>
+        )}
+        </>
         )}
 
         <p className="login-footer">© 2026 PCI Colombo. All rights reserved.</p>
