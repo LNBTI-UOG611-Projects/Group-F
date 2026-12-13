@@ -63,11 +63,14 @@ function Login() {
   return (
     <div className="login-page">
       <div className="login-card">
-        <div className="login-brand">
+        <Link to="/" className="auth-back">← Back to home</Link>
+
+        {/* The logo also goes back to the home page */}
+        <Link to="/" className="login-brand" aria-label="PCI Colombo home page">
           <div className="brand-symbol">PCI</div>
           <h1>PCI Colombo</h1>
           <p>Pest Control Service Management System</p>
-        </div>
+        </Link>
 
         <h2>Welcome Back</h2>
         <p className="login-subtitle">Sign in to access your dashboard</p>

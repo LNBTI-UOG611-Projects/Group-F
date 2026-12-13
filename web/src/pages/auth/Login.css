@@ -23,9 +23,29 @@
 }
 
 .login-brand {
+  display: block;
   text-align: center;
   margin-bottom: 30px;
+  text-decoration: none;
+  color: inherit;
 }
+
+/* "← Back to home" link at the top of the login and sign-up cards */
+.auth-back {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin: -16px 0 8px -4px;
+  padding: 0 4px;
+  color: var(--color-primary, #581C3D);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  border-radius: var(--radius-sm, 6px);
+}
+.auth-back:hover { text-decoration: underline; }
+.auth-back:focus-visible,
+.login-brand:focus-visible { outline: 3px solid var(--color-accent, #B49A55); outline-offset: 2px; }
 
 .brand-symbol {
   background: var(--color-primary, #581C3D);
