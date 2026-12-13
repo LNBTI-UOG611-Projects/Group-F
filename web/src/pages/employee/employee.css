@@ -241,3 +241,35 @@ a.emp-item:hover {
 .emp-section {
   margin-bottom: var(--space-4);
 }
+
+/* Dashboard welcome (same look as the Main Admin dashboard) */
+.emp-welcome p {
+  margin: 0;
+}
+
+.emp-greeting {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: var(--text-lg);
+  color: var(--color-primary);
+}
+
+.emp-welcome-name {
+  margin: var(--space-1) 0;
+  font-size: var(--text-xl);
+  overflow-wrap: anywhere;
+}
+
+/* A link styled as a button needs no underline */
+a.emp-button-link {
+  text-decoration: none;
+  margin-top: var(--space-3);
+}
+
+/* Quick link rows */
+.emp-quick {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-weight: 600;
+}

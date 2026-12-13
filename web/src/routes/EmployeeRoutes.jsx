@@ -2,7 +2,7 @@
 // Only the owner edits this file: add your menu items and pages here.
 import { Routes, Route, Navigate } from "react-router-dom";
 import DashboardLayout from "../components/layout/DashboardLayout";
-import PagePlaceholder from "../components/common/PagePlaceholder";
+import DashboardPage from "../pages/employee/DashboardPage";
 import MyInspectionsPage from "../pages/employee/MyInspectionsPage";
 import InspectionDetailPage from "../pages/employee/InspectionDetailPage";
 import LeavePage from "../pages/employee/LeavePage";
@@ -20,7 +20,7 @@ function EmployeeRoutes() {
   return (
     <Routes>
       <Route element={<DashboardLayout menu={MENU} roleLabel="Employee" />}>
-        <Route index element={<PagePlaceholder title="Dashboard" />} />
+        <Route index element={<DashboardPage />} />
         <Route path="inspections" element={<MyInspectionsPage />} />
         <Route path="inspections/:id" element={<InspectionDetailPage />} />
         <Route path="leave-requests" element={<LeavePage />} />
