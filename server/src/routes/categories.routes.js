@@ -2,6 +2,7 @@
 // Only the owner adds routes to this file.
 // Active category lists for any logged-in user (e.g. the customer's request form),
 // and the approved chemicals list that customers can view (GET /api/categories/chemicals).
+// GET /api/categories/approved-chemicals is the same list for visitors (no login).
 import { Router } from "express";
 
 import { db } from "../config/firebaseAdmin.js";
@@ -14,7 +15,21 @@ const pestCategories = createCategoryService(db, "pestCategories");
 const serviceCategories = createCategoryService(db, "serviceCategories", { hasDescription: true });
 const chemicals = createChemicalsService(db);
 
-// Any logged-in role may read these lists
+// GET /api/categories/approved-chemicals  (PUBLIC: no login, for the home page)
+// The same list customers see: approved chemicals, their safety details, and the
+// authority documents that are verified, not expired and marked "Customers may see".
+// It must stay above router.use(verifyToken) so visitors can read it.
+router.get("/approved-chemicals", async (req, res) => {
+  try {
+    const data = await chemicals.listApprovedForCustomers();
+    res.status(200).json({ success: true, message: "Approved chemicals retrieved", data });
+  } catch (error) {
+    console.error("Public approved chemicals error:", error);
+    res.status(500).json({ success: false, message: "Failed to load approved chemicals", data: null });
+  }
+});
+
+// Any logged-in role may read these lists (everything below this line)
 router.use(verifyToken);
 
 // GET /api/categories/pests
