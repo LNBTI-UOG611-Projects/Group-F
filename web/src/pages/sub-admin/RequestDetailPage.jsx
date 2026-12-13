@@ -8,6 +8,7 @@ import Button from "../../components/common/Button";
 import StatusBadge from "../../components/common/StatusBadge";
 import LoadingSpinner from "../../components/common/LoadingSpinner";
 import ErrorMessage from "../../components/common/ErrorMessage";
+import TreatmentPlanCard from "./TreatmentPlanCard";
 import { useConfirm, useToast } from "../../components/common/feedback";
 import {
   capitalize,
@@ -336,6 +337,11 @@ function RequestDetailPage() {
             Go to Inspections →
           </Link>
         </Card>
+      )}
+
+      {/* After the employee completes the inspection: choose chemicals and ask the customer */}
+      {request.status === "inspection_completed" && request.inspectionId && (
+        <TreatmentPlanCard request={request} />
       )}
 
       {canCancel && (
