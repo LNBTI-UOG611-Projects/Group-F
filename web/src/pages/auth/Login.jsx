@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { ROLE_HOME } from "../../config/roles";
+import GoogleSignIn from "./GoogleSignIn";
 import "./Login.css";
 import "./Register.css"; // shared "auth-switch" link style
 
@@ -14,6 +15,7 @@ function Login() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [googleNeedsPhone, setGoogleNeedsPhone] = useState(false); // new Google customer: phone step
 
   // Already logged in? Go straight to your own pages.
   if (!authLoading && user) {
@@ -70,6 +72,8 @@ function Login() {
         <h2>Welcome Back</h2>
         <p className="login-subtitle">Sign in to access your dashboard</p>
 
+        {/* Hidden while a new Google customer adds their phone number */}
+        {!googleNeedsPhone && (
         <form onSubmit={handleLogin} noValidate>
           <label htmlFor="email">Email Address</label>
           <input
@@ -113,10 +117,15 @@ function Login() {
             {loading ? "Signing In..." : "Sign In"}
           </button>
         </form>
+        )}
 
-        <p className="auth-switch">
-          New customer? <Link to="/register">Create an account</Link>
-        </p>
+        <GoogleSignIn onNeedsPhoneChange={setGoogleNeedsPhone} />
+
+        {!googleNeedsPhone && (
+          <p className="auth-switch">
+            New customer? <Link to="/register">Create an account</Link>
+          </p>
+        )}
 
         <p className="login-footer">© 2026 PCI Colombo. All rights reserved.</p>
       </div>
