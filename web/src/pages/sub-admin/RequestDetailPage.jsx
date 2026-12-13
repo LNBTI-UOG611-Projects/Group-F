@@ -339,6 +339,22 @@ function RequestDetailPage() {
         </Card>
       )}
 
+      {/* What the employee found at the site (saved when they completed the inspection) */}
+      {request.inspection?.status === "completed" && (
+        <Card title="Inspection findings">
+          <dl className="sa-details">
+            <dt>Severity</dt>
+            <dd className={request.inspection.severity === "high" ? "sa-high" : ""}>
+              {capitalize(request.inspection.severity)}
+            </dd>
+            <dt>Completed</dt>
+            <dd>{formatDateTime(request.inspection.completedAt)}</dd>
+            <dt>Findings</dt>
+            <dd className="sa-pre">{request.inspection.findings || "-"}</dd>
+          </dl>
+        </Card>
+      )}
+
       {/* After the employee completes the inspection: choose chemicals and ask the customer */}
       {request.status === "inspection_completed" && request.inspectionId && (
         <TreatmentPlanCard request={request} />

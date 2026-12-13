@@ -103,17 +103,22 @@ export function createSubAdminService(db) {
 
     const request = toPlain(doc);
 
-    const [customerDoc, locationDoc] = await Promise.all([
+    const [customerDoc, locationDoc, inspectionDoc] = await Promise.all([
       request.customerId
         ? db.collection("customers").doc(request.customerId).get()
         : null,
       request.locationId
         ? db.collection("serviceLocations").doc(request.locationId).get()
         : null,
+      // The inspection too, so the Sub Admin can read the employee's findings
+      request.inspectionId
+        ? db.collection("siteInspections").doc(request.inspectionId).get()
+        : null,
     ]);
 
     request.customer = customerDoc?.exists ? toPlain(customerDoc) : null;
     request.location = locationDoc?.exists ? toPlain(locationDoc) : null;
+    request.inspection = inspectionDoc?.exists ? toPlain(inspectionDoc) : null;
 
     return request;
   }
