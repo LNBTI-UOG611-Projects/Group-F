@@ -71,6 +71,7 @@ async function addDetails(inspection) {
           description: request.description,
           priority: request.priority,
           status: request.status,
+          householdSafety: request.householdSafety || null, // who is at the premises
         }
       : null,
   };
@@ -94,6 +95,7 @@ export async function getMyInspections(employeeId) {
 }
 
 // One inspection, only if it is assigned to me.
+// Also adds the treatment plan (chemicals, precautions, the customer's answer) if there is one.
 export async function getMyInspection(employeeId, inspectionId) {
   const doc = await db.collection("siteInspections").doc(inspectionId).get();
 
@@ -101,7 +103,58 @@ export async function getMyInspection(employeeId, inspectionId) {
     throw httpError(404, "Inspection not found");
   }
 
-  return addDetails(toPlain(doc));
+  const planDoc = await db.collection("treatmentProposals").doc(inspectionId).get();
+  const treatmentPlan =
+    planDoc.exists && planDoc.data().assignedEmployeeId === employeeId ? toPlain(planDoc) : null;
+
+  return { ...(await addDetails(toPlain(doc))), treatmentPlan };
+}
+
+// ---------- Treatment (supervisor request) ----------
+// The Sub Admin's plan (treatmentProposals/{inspectionId}) must be accepted by the customer.
+// Before marking the treatment done, I confirm every safety check below.
+export const TREATMENT_CHECKS = [
+  "explainedToCustomer",  // I explained the precautions and the stay-out time to the customer
+  "peoplePetsAway",       // children, other people and pets are away from the area
+  "foodCovered",          // food, dishes and water are covered or removed
+  "protectiveEquipment",  // I wore the protective equipment
+  "areaLeftSafe",         // I cleaned up and left the area safe
+];
+
+// accepted plan -> treatmentStatus "completed"
+export async function completeTreatment(employeeId, inspectionId, input = {}) {
+  const checks = input.checks || {};
+  if (!TREATMENT_CHECKS.every((key) => checks[key] === true)) {
+    throw httpError(400, "Please confirm every safety check before finishing");
+  }
+
+  const planRef = db.collection("treatmentProposals").doc(inspectionId);
+
+  await db.runTransaction(async (t) => {
+    const planDoc = await t.get(planRef);
+
+    if (!planDoc.exists || planDoc.data().assignedEmployeeId !== employeeId) {
+      throw httpError(404, "Treatment plan not found");
+    }
+    const plan = planDoc.data();
+
+    if (plan.status !== "accepted") {
+      throw httpError(409, "The customer has not agreed to this plan. Do not use any chemicals.");
+    }
+    if (plan.treatmentStatus === "completed") {
+      throw httpError(409, "This treatment is already marked as done");
+    }
+
+    t.update(planRef, {
+      treatmentStatus: "completed",
+      treatmentCompletedAt: FieldValue.serverTimestamp(),
+      treatmentCompletedByEmployeeId: employeeId,
+      precautionsChecked: TREATMENT_CHECKS,
+      updatedAt: FieldValue.serverTimestamp(),
+    });
+  });
+
+  return getMyInspection(employeeId, inspectionId);
 }
 
 // scheduled -> in_progress

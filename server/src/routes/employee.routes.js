@@ -9,6 +9,7 @@ import {
   startInspection,
   addInspectionUpdate,
   completeInspection,
+  completeTreatment,
   getMyLeaveRequests,
   createLeaveRequest,
   cancelLeaveRequest,
@@ -64,6 +65,13 @@ router.post("/inspections/:id/updates", async (req, res) => {
 router.patch("/inspections/:id/complete", async (req, res) => {
   const data = await completeInspection(myEmployeeId(req), req.params.id, req.body);
   res.status(200).json({ success: true, message: "Inspection completed", data });
+});
+
+// PATCH /api/employee/inspections/:id/treatment/complete
+// body: { checks: { explainedToCustomer: true, peoplePetsAway: true, ... } }
+router.patch("/inspections/:id/treatment/complete", async (req, res) => {
+  const data = await completeTreatment(myEmployeeId(req), req.params.id, req.body);
+  res.status(200).json({ success: true, message: "Treatment marked as done", data });
 });
 
 // ---------- Leave requests ----------
