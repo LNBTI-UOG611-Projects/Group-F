@@ -23,9 +23,29 @@
 }
 
 .login-brand {
+  display: block;
   text-align: center;
   margin-bottom: 30px;
+  text-decoration: none;
+  color: inherit;
 }
+
+/* "← Back to home" link at the top of the login and sign-up cards */
+.auth-back {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin: -16px 0 8px -4px;
+  padding: 0 4px;
+  color: var(--color-primary, #581C3D);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  border-radius: var(--radius-sm, 6px);
+}
+.auth-back:hover { text-decoration: underline; }
+.auth-back:focus-visible,
+.login-brand:focus-visible { outline: 3px solid var(--color-accent, #B49A55); outline-offset: 2px; }
 
 .brand-symbol {
   background: var(--color-primary, #581C3D);
@@ -106,6 +126,32 @@
   color: var(--color-primary, #581C3D);
   font-weight: 600;
   cursor: pointer;
+}
+
+/* "Forgot password?" link under the password box (a button that looks like a link) */
+.forgot-link {
+  display: block;
+  margin: 8px 0 0 auto;
+  padding: 4px 0;
+  border: none;
+  background: transparent;
+  color: var(--color-primary, #581C3D);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.forgot-link:hover { text-decoration: underline; }
+.forgot-link:focus-visible { outline: 3px solid var(--color-accent, #B49A55); outline-offset: 2px; }
+.forgot-back { margin: 16px auto 0; }
+
+/* "Check your email" message after the reset link is sent */
+.login-success {
+  color: var(--color-success, #276B43);
+  background: var(--color-success-bg, #E6F4EC);
+  border-radius: var(--radius-sm, 6px);
+  padding: 10px 12px;
+  font-size: 13px;
+  line-height: 1.5;
 }
 
 .login-error {
