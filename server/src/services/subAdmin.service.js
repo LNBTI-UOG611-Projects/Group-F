@@ -38,6 +38,40 @@ function checkId(id, notFoundMessage) {
   }
 }
 
+// ---------- Treatment plan (supervisor request) ----------
+// treatmentProposals/{inspectionId}: one plan per completed inspection, sent to the customer.
+//   inspectionId, requestId, customerId, locationId, assignedEmployeeId, serviceCategoryId,
+//   version (1, 2, ...), items: [chemical snapshot], precautionSummary, reEntryHours,
+//   householdSafety (copy of the customer's answers), warnings: [text],
+//   status: "awaiting_consent" | "accepted" | "declined"   (the customer decides)
+//   treatmentStatus: "not_started" | "completed"           (the employee finishes it)
+// The chemicals' safety text is copied into the plan, so the customer agrees to exactly
+// what they were shown, even if the chemical is edited later.
+
+// A chemical's "extra care" codes -> the customer's household answers
+const EXTRA_CARE_CHECKS = {
+  children: { answer: "childrenPresent", label: "Children" },
+  older_adults: { answer: "olderAdultsPresent", label: "Older adults" },
+  pregnant: { answer: "pregnantPresent", label: "Someone pregnant" },
+  pets: { answer: "petsPresent", label: "Pets" },
+  food_areas: { answer: "foodAreasPresent", label: "Food areas" },
+  breathing_problems: { answer: "breathingProblemsPresent", label: "Someone with breathing problems or allergies" },
+};
+
+// "Children at the premises: Demo Gel needs extra care for them"
+function householdWarnings(items, household = {}) {
+  const warnings = [];
+  for (const item of items) {
+    for (const code of item.extraCareFor || []) {
+      const check = EXTRA_CARE_CHECKS[code];
+      if (check && household[check.answer] === true) {
+        warnings.push(`${check.label} at the premises: ${item.name} needs extra care.`);
+      }
+    }
+  }
+  return warnings;
+}
+
 export function createSubAdminService(db) {
   // All service requests, newest first. Optional filter by status.
   async function listServiceRequests(status) {
@@ -366,6 +400,106 @@ export function createSubAdminService(db) {
       .sort((a, b) => (a.createdAt || "").localeCompare(b.createdAt || ""));
   }
 
+  // The treatment plan of one inspection, or null if there is none yet
+  async function getTreatmentPlan(inspectionId) {
+    checkId(inspectionId, "Inspection not found");
+    const inspectionDoc = await db.collection("siteInspections").doc(inspectionId).get();
+    if (!inspectionDoc.exists) throw httpError(404, "Inspection not found");
+
+    const planDoc = await db.collection("treatmentProposals").doc(inspectionId).get();
+    return planDoc.exists ? toPlain(planDoc) : null;
+  }
+
+  // Creates the plan (version 1) or changes it (version 2, 3 ...).
+  // Every change needs the customer's agreement again.
+  // Body: { itemIds: ["chemicalId", ...], precautionSummary: "..." }
+  async function saveTreatmentPlan(inspectionId, input, createdByUid) {
+    checkId(inspectionId, "Inspection not found");
+    const { itemIds } = input;
+    const precautionSummary =
+      typeof input.precautionSummary === "string" ? input.precautionSummary.trim() : "";
+
+    if (!Array.isArray(itemIds) || itemIds.length === 0 || itemIds.length > 10 ||
+        !itemIds.every((id) => typeof id === "string" && id && !id.includes("/"))) {
+      throw httpError(400, "Choose 1 to 10 chemicals");
+    }
+    if (precautionSummary.length < 10 || precautionSummary.length > 2000) {
+      throw httpError(400, "Precautions for the customer must be 10 to 2000 characters");
+    }
+
+    const inspectionDoc = await db.collection("siteInspections").doc(inspectionId).get();
+    if (!inspectionDoc.exists) throw httpError(404, "Inspection not found");
+    const inspection = inspectionDoc.data();
+    if (inspection.status !== "completed") {
+      throw httpError(409, "A treatment plan can only be made after the inspection is completed");
+    }
+
+    const requestDoc = await db.collection("serviceRequests").doc(inspection.requestId).get();
+    if (!requestDoc.exists) throw httpError(404, "Service request not found");
+    const request = requestDoc.data();
+
+    // Every chemical: active, approved, has safety details, and is allowed for this service
+    const items = [];
+    for (const itemId of [...new Set(itemIds)]) {
+      const itemDoc = await db.collection("inventoryItems").doc(itemId).get();
+      const item = itemDoc.exists ? itemDoc.data() : null;
+      if (!item || item.itemType !== "chemical" || item.status !== "active" || item.approvalStatus !== "approved") {
+        throw httpError(400, "Only active, approved chemicals can be used");
+      }
+      if (!item.safety || !Array.isArray(item.serviceCategoryIds) || item.serviceCategoryIds.length === 0) {
+        throw httpError(400, `${item.name} has no safety details yet`);
+      }
+      // A request with "Other" service may use any approved chemical
+      if (request.serviceCategoryId !== "other" && !item.serviceCategoryIds.includes(request.serviceCategoryId)) {
+        throw httpError(400, `${item.name} is not assigned to this service`);
+      }
+      items.push({
+        itemId,
+        name: item.name,
+        hazardLevel: item.safety.hazardLevel,
+        activeIngredient: item.safety.activeIngredient || "",
+        sideEffects: item.safety.sideEffects,
+        precautions: item.safety.precautions,
+        firstAid: item.safety.firstAid,
+        reEntryHours: item.safety.reEntryHours,
+        extraCareFor: item.safety.extraCareFor || [],
+      });
+    }
+
+    const household = request.householdSafety || {};
+    const planRef = db.collection("treatmentProposals").doc(inspectionId);
+
+    await db.runTransaction(async (transaction) => {
+      const existing = await transaction.get(planRef);
+      if (existing.exists && existing.data().treatmentStatus === "completed") {
+        throw httpError(409, "The treatment is already done, so the plan can't be changed");
+      }
+
+      transaction.set(planRef, {
+        inspectionId,
+        requestId: inspection.requestId,
+        customerId: inspection.customerId,
+        locationId: inspection.locationId,
+        assignedEmployeeId: inspection.assignedEmployeeId,
+        serviceCategoryId: request.serviceCategoryId,
+        version: existing.exists ? existing.data().version + 1 : 1,
+        items,
+        precautionSummary,
+        reEntryHours: Math.max(...items.map((item) => item.reEntryHours)),
+        householdSafety: household,
+        warnings: householdWarnings(items, household),
+        status: "awaiting_consent", // the customer must agree (again)
+        decidedAt: null,
+        treatmentStatus: "not_started",
+        createdByUid,
+        createdAt: existing.exists ? existing.data().createdAt : FieldValue.serverTimestamp(),
+        updatedAt: FieldValue.serverTimestamp(),
+      });
+    });
+
+    return toPlain(await planRef.get());
+  }
+
   return {
     listServiceRequests,
     getServiceRequest,
@@ -376,5 +510,7 @@ export function createSubAdminService(db) {
     updateInspection,
     cancelServiceRequest,
     listRequestPhotos,
+    getTreatmentPlan,
+    saveTreatmentPlan,
   };
 }

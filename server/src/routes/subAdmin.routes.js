@@ -120,4 +120,27 @@ router.patch("/inspections/:id", async (req, res) => {
   });
 });
 
+// GET /api/sub-admin/inspections/:id/treatment-plan   (data is null if there is no plan yet)
+router.get("/inspections/:id/treatment-plan", async (req, res) => {
+  const plan = await subAdmin.getTreatmentPlan(req.params.id);
+
+  res.status(200).json({
+    success: true,
+    message: plan ? "Treatment plan retrieved" : "No treatment plan yet",
+    data: plan,
+  });
+});
+
+// POST /api/sub-admin/inspections/:id/treatment-plan
+// Body: { "itemIds": ["chemicalId"], "precautionSummary": "..." }  (creates or changes the plan)
+router.post("/inspections/:id/treatment-plan", async (req, res) => {
+  const plan = await subAdmin.saveTreatmentPlan(req.params.id, req.body || {}, req.user.uid);
+
+  res.status(200).json({
+    success: true,
+    message: plan.version === 1 ? "Treatment plan sent to the customer" : "Treatment plan updated",
+    data: plan,
+  });
+});
+
 export default router;
