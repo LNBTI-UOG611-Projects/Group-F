@@ -1,0 +1,36 @@
+/* Styles for the Categories page only. */
+
+/* minmax(0, 1fr): lets the column shrink on phones, so the table scrolls inside .table-wrap */
+.categories-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
+
+.categories-tabs { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+
+.categories-form {
+  margin-bottom: var(--space-5);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-background);
+}
+.categories-form h3 { font-size: var(--text-md); color: var(--color-primary); }
+.categories-form-actions { display: flex; gap: var(--space-2); margin-top: var(--space-3); }
+
+.categories-table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
+.categories-table th {
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  text-align: left;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+.categories-table td {
+  padding: var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+  vertical-align: middle;
+}
+.categories-table tbody tr:last-child td { border-bottom: none; }
+.categories-name { font-weight: 600; }
+.categories-actions { display: flex; gap: var(--space-2); }

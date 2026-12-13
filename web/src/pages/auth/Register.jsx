@@ -3,6 +3,7 @@ import { Link, Navigate, useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { ROLE_HOME } from "../../config/roles";
 import { api } from "../../services/api";
+import GoogleSignIn from "./GoogleSignIn";
 import "./Login.css"; // same card look as the login page
 import "./Register.css";
 
@@ -20,6 +21,7 @@ function Register() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [googleNeedsPhone, setGoogleNeedsPhone] = useState(false); // new Google customer: phone step
 
   // Already logged in? Go straight to your own pages.
   if (!authLoading && user) {
@@ -80,6 +82,8 @@ function Register() {
         <h2>Create an Account</h2>
         <p className="login-subtitle">Sign up to request and track pest control services</p>
 
+        {/* Hidden while a new Google customer adds their phone number */}
+        {!googleNeedsPhone && (
         <form onSubmit={handleRegister} noValidate>
           <label htmlFor="displayName">Full Name</label>
           <input id="displayName" placeholder="Enter your full name" value={form.displayName}
@@ -117,10 +121,15 @@ function Register() {
             {loading ? "Creating Account..." : "Create Account"}
           </button>
         </form>
+        )}
 
-        <p className="auth-switch">
-          Already have an account? <Link to="/login">Sign in</Link>
-        </p>
+        <GoogleSignIn onNeedsPhoneChange={setGoogleNeedsPhone} />
+
+        {!googleNeedsPhone && (
+          <p className="auth-switch">
+            Already have an account? <Link to="/login">Sign in</Link>
+          </p>
+        )}
         <p className="register-note">
           Sign-up is for customers. Staff accounts are created by PCI Colombo.
         </p>
