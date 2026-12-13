@@ -31,15 +31,23 @@ const LEAVE_TYPE_NAMES = {
   multiple_days: "Multiple days",
 };
 
-// "pest_control" -> "Pest Control" (falls back to the code itself)
+// A category the Main Admin added later has no name above, so we make one from its ID:
+// "white_ants" -> "White ants" (IDs are made from the name, e.g. "White Ants" -> "white_ants")
+function nameFromId(id) {
+  const words = String(id).replace(/_/g, " ");
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+// "pest_control" -> "Pest Control"
 export function serviceName(id) {
-  return SERVICE_NAMES[id] || id || "-";
+  if (!id) return "-";
+  return SERVICE_NAMES[id] || nameFromId(id);
 }
 
 // ["rats", "termites"] -> "Rats, Termites"
 export function pestNames(ids) {
   if (!Array.isArray(ids) || ids.length === 0) return "-";
-  return ids.map((id) => PEST_NAMES[id] || id).join(", ");
+  return ids.map((id) => PEST_NAMES[id] || nameFromId(id)).join(", ");
 }
 
 // "sick" -> "Sick leave". Older requests have no category: "Not specified".

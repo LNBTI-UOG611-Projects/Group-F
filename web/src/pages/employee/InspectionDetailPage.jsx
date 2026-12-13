@@ -9,6 +9,7 @@ import Button from "../../components/common/Button";
 import StatusBadge from "../../components/common/StatusBadge";
 import LoadingSpinner from "../../components/common/LoadingSpinner";
 import ErrorMessage from "../../components/common/ErrorMessage";
+import { useConfirm, useToast } from "../../components/common/feedback";
 import { capitalize, formatDateTime, pestNames, serviceName } from "./format";
 import "./employee.css";
 
@@ -46,9 +47,11 @@ function InspectionDetailPage() {
 
   const [inspection, setInspection] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
+  const [error, setError] = useState(""); // only when the page cannot load
   const [saving, setSaving] = useState(false);
+
+  const confirm = useConfirm(); // the team's confirmation pop-up
+  const toast = useToast(); // the team's messages in the corner
 
   // Add update form
   const [note, setNote] = useState("");
@@ -82,15 +85,21 @@ function InspectionDetailPage() {
 
   // scheduled -> in_progress
   async function handleStart() {
+    const ok = await confirm({
+      title: "Start this inspection?",
+      message: "Start when you arrive at the location. The Sub Admin and customer will see it as in progress.",
+      confirmLabel: "Start",
+      tone: "primary",
+    });
+    if (!ok) return;
+
     setSaving(true);
-    setError("");
-    setSuccess("");
     try {
       const updated = await api.patch(`/api/employee/inspections/${id}/start`);
       setInspection(updated);
-      setSuccess("Inspection started. Add updates as you work, then complete it.");
+      toast.success("Inspection started. Add updates as you work, then complete it.");
     } catch (err) {
-      setError(err.message);
+      toast.error(err.message);
     } finally {
       setSaving(false);
     }
@@ -108,15 +117,13 @@ function InspectionDetailPage() {
     setNoteError("");
 
     setSaving(true);
-    setError("");
-    setSuccess("");
     try {
       const updated = await api.post(`/api/employee/inspections/${id}/updates`, { note: text });
       setInspection(updated);
       setNote("");
-      setSuccess("Update added.");
+      toast.success("Update added");
     } catch (err) {
-      setError(err.message);
+      toast.error(err.message);
     } finally {
       setSaving(false);
     }
@@ -135,23 +142,24 @@ function InspectionDetailPage() {
     setFormErrors(errors);
     if (Object.keys(errors).length > 0) return;
 
-    const sure = window.confirm(
-      "Complete this inspection? The customer will see it as completed."
-    );
-    if (!sure) return;
+    const ok = await confirm({
+      title: "Complete this inspection?",
+      message: "Your findings will be saved and the customer will see \"Inspection completed\". This cannot be undone.",
+      confirmLabel: "Complete",
+      tone: "primary",
+    });
+    if (!ok) return;
 
     setSaving(true);
-    setError("");
-    setSuccess("");
     try {
       const updated = await api.patch(`/api/employee/inspections/${id}/complete`, {
         findings,
         severity,
       });
       setInspection(updated);
-      setSuccess("Inspection completed. The customer can now see \"Inspection completed\".");
+      toast.success("Inspection completed. The customer can now see it.");
     } catch (err) {
-      setError(err.message);
+      toast.error(err.message);
     } finally {
       setSaving(false);
     }
@@ -187,13 +195,6 @@ function InspectionDetailPage() {
           Print
         </Button>
       </div>
-
-      <ErrorMessage message={error} />
-      {success && (
-        <p className="emp-success emp-no-print" role="status">
-          {success}
-        </p>
-      )}
 
       <div className="emp-grid">
         {/* Where and what */}

@@ -8,6 +8,7 @@ import StatusBadge from "../../components/common/StatusBadge";
 import LoadingSpinner from "../../components/common/LoadingSpinner";
 import EmptyState from "../../components/common/EmptyState";
 import ErrorMessage from "../../components/common/ErrorMessage";
+import { useConfirm, useToast } from "../../components/common/feedback";
 import {
   formatDate,
   formatDateTime,
@@ -36,8 +37,7 @@ function LeavePage() {
   // My leave requests
   const [requests, setRequests] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
+  const [error, setError] = useState(""); // only when the list cannot load
   const [reloadKey, setReloadKey] = useState(0); // +1 = load the list again
   const [cancellingId, setCancellingId] = useState(null);
 
@@ -51,6 +51,9 @@ function LeavePage() {
   const [submitting, setSubmitting] = useState(false);
 
   const isMultiple = leaveType === "multiple_days";
+
+  const confirm = useConfirm(); // the team's confirmation pop-up
+  const toast = useToast(); // the team's messages in the corner
 
   // Load my requests when the page opens and after every change
   useEffect(() => {
@@ -90,8 +93,6 @@ function LeavePage() {
     if (Object.keys(errors).length > 0) return;
 
     setSubmitting(true);
-    setError("");
-    setSuccess("");
     try {
       // For one day / half day the server sets endDate = startDate
       await api.post("/api/employee/leave-requests", {
@@ -101,7 +102,7 @@ function LeavePage() {
         ...(isMultiple ? { endDate } : {}),
         reason,
       });
-      setSuccess("Leave request sent. The Main Admin will approve or reject it.");
+      toast.success("Leave request sent. The Main Admin will approve or reject it.");
       setLeaveCategory("");
       setFormErrors({});
       setLeaveType("one_day");
@@ -110,25 +111,29 @@ function LeavePage() {
       setReason("");
       setReloadKey((key) => key + 1);
     } catch (err) {
-      setError(err.message);
+      toast.error(err.message); // e.g. "You already have a pending or approved leave request on these dates"
     } finally {
       setSubmitting(false);
     }
   }
 
   async function handleCancel(request) {
-    const sure = window.confirm("Cancel this leave request?");
-    if (!sure) return;
+    const ok = await confirm({
+      title: "Cancel this leave request?",
+      message: `${leaveCategoryName(request.leaveCategory)} on ${formatDate(request.startDate)} will be cancelled.`,
+      confirmLabel: "Cancel request",
+      cancelLabel: "Keep it",
+      tone: "danger",
+    });
+    if (!ok) return;
 
     setCancellingId(request.id);
-    setError("");
-    setSuccess("");
     try {
       await api.patch(`/api/employee/leave-requests/${request.id}/cancel`);
-      setSuccess("Leave request cancelled.");
+      toast.success("Leave request cancelled");
       setReloadKey((key) => key + 1);
     } catch (err) {
-      setError(err.message);
+      toast.error(err.message);
     } finally {
       setCancellingId(null);
     }
@@ -137,11 +142,6 @@ function LeavePage() {
   return (
     <>
       <ErrorMessage message={error} />
-      {success && (
-        <p className="emp-success" role="status">
-          {success}
-        </p>
-      )}
 
       <div className="emp-grid">
         {/* New leave request */}
