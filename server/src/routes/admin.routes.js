@@ -2,6 +2,22 @@
 // Only the owner adds routes to this file.
 import { Router } from "express";
 
+import inventoryRouter from "./inventory.routes.js";
+import { pestCategoriesRouter, serviceCategoriesRouter } from "./adminCategories.routes.js";
+import dashboardRouter from "./adminDashboard.routes.js";
+import leaveRequestsRouter from "./adminLeave.routes.js";
+import usersRouter from "./adminUsers.routes.js";
+import documentsRouter from "./adminDocuments.routes.js";
+
 const router = Router();
+
+// Each router below checks the login and the main_admin role itself.
+router.use("/inventory", inventoryRouter);                    // /api/admin/inventory
+router.use("/pest-categories", pestCategoriesRouter);         // /api/admin/pest-categories
+router.use("/service-categories", serviceCategoriesRouter);   // /api/admin/service-categories
+router.use("/dashboard", dashboardRouter);                    // /api/admin/dashboard
+router.use("/leave-requests", leaveRequestsRouter);           // /api/admin/leave-requests
+router.use("/users", usersRouter);                            // /api/admin/users
+router.use("/compliance-documents", documentsRouter);         // /api/admin/compliance-documents
 
 export default router;
