@@ -10,6 +10,7 @@ import outdoorPhoto from "../../assets/home/treatment-outdoor.jpg";
 import indoorPhoto from "../../assets/home/treatment-indoor.jpg";
 import foggingPhoto from "../../assets/home/fogging-warehouse.jpg";
 import inspectionPhoto from "../../assets/home/inspection-kitchen.jpg";
+import HomeChemicals from "./HomeChemicals";
 import "./HomePage.css";
 
 const SINCE = 1970;
@@ -48,6 +49,7 @@ function HomePage() {
           <nav className="home-nav" aria-label="Sections">
             <a href="#pests">Pest guide</a>
             <a href="#services">Services</a>
+            <a href="#chemicals">Approved chemicals</a>
             <a href="#how">How it works</a>
             <a href="#contact">Contact</a>
           </nav>
@@ -171,6 +173,9 @@ function HomePage() {
             </div>
           </div>
         </section>
+
+        {/* ---------- Approved chemicals (public list) ---------- */}
+        <HomeChemicals />
 
         {/* ---------- How it works ---------- */}
         <section className="home-how" id="how" aria-labelledby="how-title">
