@@ -292,8 +292,13 @@ async function checkRequestFields(customerId, body) {
     throw httpError(400, "Priority must be low, medium or high");
   }
 
+  // One pest per request: each pest needs a different chemical treatment.
+  // (Still an array, as in the data contract, but with exactly one ID.)
   if (!Array.isArray(pestCategoryIds) || pestCategoryIds.length === 0) {
-    throw httpError(400, "Select at least one pest type");
+    throw httpError(400, "Select a pest type");
+  }
+  if (pestCategoryIds.length > 1) {
+    throw httpError(400, "Choose only one pest type per request. Send a separate request for another pest.");
   }
 
   // The location must be this customer's own, active location.
