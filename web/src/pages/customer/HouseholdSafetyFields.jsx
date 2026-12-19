@@ -23,7 +23,7 @@ function HouseholdSafetyFields({ value, onChange }) {
   return (
     <div className="cu-full cu-pest-group">
       <span className="cu-label">Who is at the premises?</span>
-      <span className="text-muted cu-household-hint">
+      <span className="text-muted cu-hint">
         Tick all that apply. We use this to choose safe chemicals and tell you the right precautions.
       </span>
       <div className="cu-pests">

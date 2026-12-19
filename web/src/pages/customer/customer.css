@@ -535,6 +535,8 @@
   align-items: stretch;
 }
 
+/* Small grey help text under a form label (pest type, "Who is at the premises?") */
+.cu-hint { font-size: var(--text-xs); }
+
 /* "Who is at the premises?" (HouseholdSafetyFields.jsx) */
-.cu-household-hint { font-size: var(--text-xs); }
 .cu-household-note { margin: var(--space-2) 0 0; max-width: 520px; }

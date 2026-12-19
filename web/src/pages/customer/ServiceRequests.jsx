@@ -519,7 +519,7 @@ function ServiceRequests() {
 
               <div className="cu-full cu-pest-group">
                 <span className="cu-label" id="pest-label">Pest type *</span>
-                <span className="text-muted cu-household-hint">
+                <span className="text-muted cu-hint">
                   Choose one pest. Each pest needs a different treatment, so please send a separate request for another pest.
                 </span>
                 <div className="cu-pests" role="radiogroup" aria-labelledby="pest-label">
