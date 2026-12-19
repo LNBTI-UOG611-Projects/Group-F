@@ -538,5 +538,15 @@
 /* Small grey help text under a form label (pest type, "Who is at the premises?") */
 .cu-hint { font-size: var(--text-xs); }
 
+/* Edit form: an older request that had more than one pest */
+.cu-pest-note {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-warning-bg);
+  color: var(--color-warning);
+  font-size: var(--text-sm);
+}
+
 /* "Who is at the premises?" (HouseholdSafetyFields.jsx) */
 .cu-household-note { margin: var(--space-2) 0 0; max-width: 520px; }

@@ -87,6 +87,9 @@ function ServiceRequests() {
   const [editingId, setEditingId] = useState(null); // null = new request
   const [saving, setSaving] = useState(false);
   const [showLockedPopup, setShowLockedPopup] = useState(false);
+  // Older requests could have several pests. When editing one, we remember their names
+  // (e.g. "Rats, Bed Bugs") to tell the customer that only one pest is kept now.
+  const [oldPestNames, setOldPestNames] = useState("");
 
   // Photos: new ones chosen in the form, saved ones of the request being edited,
   // and the request whose photos are open in the viewer
@@ -196,6 +199,7 @@ function ServiceRequests() {
       description: request.description,
       householdSafety: request.householdSafety || {},
     });
+    setOldPestNames((request.pestCategoryIds || []).length > 1 ? getPestLabels(request) : "");
     setEditingId(request.id);
     setMessage("");
     setError("");
@@ -247,6 +251,7 @@ function ServiceRequests() {
 
   function stopEdit() {
     setEditingId(null);
+    setOldPestNames("");
     setFormData(emptyForm);
     setNewPhotos([]);
     clearSavedPhotos();
@@ -522,6 +527,12 @@ function ServiceRequests() {
                 <span className="text-muted cu-hint">
                   Choose one pest. Each pest needs a different treatment, so please send a separate request for another pest.
                 </span>
+                {oldPestNames && (
+                  <p className="cu-pest-note" role="status">
+                    This request had more than one pest ({oldPestNames}). Requests now cover one pest, so choose
+                    the one for this request. You can send a new request for the other pest.
+                  </p>
+                )}
                 <div className="cu-pests" role="radiogroup" aria-labelledby="pest-label">
                   {pestCategories.map((pest) => (
                     <label className="cu-pest" key={pest.id}>
