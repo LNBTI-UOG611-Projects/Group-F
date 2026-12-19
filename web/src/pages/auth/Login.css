@@ -143,6 +143,24 @@
 .forgot-link:hover { text-decoration: underline; }
 .forgot-link:focus-visible { outline: 3px solid var(--color-accent, #B49A55); outline-offset: 2px; }
 .forgot-back { margin: 16px auto 0; }
+.forgot-link:disabled { color: var(--color-text-muted, #6E6873); cursor: not-allowed; text-decoration: none; }
+
+/* Step 2 of the staff sign-in: the emailed code */
+.login-notice {
+  color: var(--color-warning, #8A5A0E);
+  background: var(--color-warning-bg, #FCF1DD);
+  border-radius: var(--radius-sm, 6px);
+  padding: 10px 12px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.login-card input.twofactor-code {
+  text-align: center;
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: 0.35em;
+  padding: 12px 12px 12px calc(12px + 0.35em); /* keeps the digits centred */
+}
 
 /* "Check your email" message after the reset link is sent */
 .login-success {
