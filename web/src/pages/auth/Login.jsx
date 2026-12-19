@@ -4,11 +4,12 @@ import { useAuth } from "../../context/AuthContext";
 import { ROLE_HOME } from "../../config/roles";
 import GoogleSignIn from "./GoogleSignIn";
 import ForgotPassword from "./ForgotPassword";
+import TwoFactorStep from "./TwoFactorStep";
 import "./Login.css";
 import "./Register.css"; // shared "auth-switch" link style
 
 function Login() {
-  const { user, loading: authLoading, login } = useAuth();
+  const { user, loading: authLoading, login, pendingTwoFactor } = useAuth();
   const navigate = useNavigate();
 
   const [email, setEmail] = useState("");
@@ -38,6 +39,12 @@ function Login() {
     try {
       // 1. Firebase checks the password, 2. our server checks the role
       const profile = await login(email.trim(), password);
+
+      // Staff still have to enter the code we emailed: this page now shows that step
+      if (profile.needsTwoFactor) {
+        setPassword("");
+        return;
+      }
 
       // 3. Send each role to its own pages
       const home = ROLE_HOME[profile.role];
@@ -74,8 +81,11 @@ function Login() {
           <p>Pest Control Service Management System</p>
         </Link>
 
-        {/* "Forgot password?" replaces the sign-in form until the user goes back */}
-        {showForgot ? (
+        {/* Staff who typed the right password: step 2, the emailed code */}
+        {pendingTwoFactor ? (
+          <TwoFactorStep />
+        ) : /* "Forgot password?" replaces the sign-in form until the user goes back */
+        showForgot ? (
           <ForgotPassword initialEmail={email} onBack={() => setShowForgot(false)} />
         ) : (
         <>
