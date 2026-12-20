@@ -1,10 +1,11 @@
 // Owner: Yasasmi. The public home page (/) that visitors see before they sign in.
 // All company text comes from homeContent.js (taken from PCI Colombo's Business Profile).
 // Visitors learn about the company, then create an account to request a service.
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { ROLE_HOME } from "../../config/roles";
+import { api } from "../../services/api";
 import { COMPANY, SERVICES, MORE_SERVICES, PESTS, HOW_IT_WORKS, CUSTOMERS } from "./homeContent";
 import outdoorPhoto from "../../assets/home/treatment-outdoor.jpg";
 import indoorPhoto from "../../assets/home/treatment-indoor.jpg";
@@ -21,6 +22,24 @@ function HomePage() {
   const [pestId, setPestId] = useState(PESTS[0].id);
   const pest = PESTS.find((p) => p.id === pestId);
   const years = new Date().getFullYear() - SINCE;
+
+  // Contact details the Main Admin may have changed in Settings. Until they load (or if the
+  // server is off), the text built into homeContent.js is shown.
+  const [saved, setSaved] = useState(null);
+  useEffect(() => {
+    api.get("/api/settings/public").then(setSaved).catch(() => {});
+  }, []);
+  const contact = { ...COMPANY };
+  if (saved?.hotline) {
+    const digits = saved.hotline.replace(/[\s-]/g, "");
+    contact.hotlineDisplay = saved.hotline;
+    contact.hotlineLink = `tel:${digits.startsWith("0") ? `+94${digits.slice(1)}` : digits}`;
+  }
+  if (saved?.email) contact.email = saved.email;
+  if (saved?.address) {
+    contact.address = saved.address;
+    contact.mapLink = `https://www.openstreetmap.org/search?query=${encodeURIComponent(saved.address)}`;
+  }
 
   // Logged in: buttons go to your own pages. Customers go straight to their requests.
   const dashboard = user ? ROLE_HOME[user.role] || "/login" : null;
@@ -219,14 +238,14 @@ function HomePage() {
               <Link className="home-btn home-btn-gold home-btn-big" to={requestLink}>Request an inspection</Link>
             </div>
             <dl className="home-contact-list">
-              <div><dt>Hotline</dt><dd><a href={COMPANY.hotlineLink}>{COMPANY.hotlineDisplay}</a></dd></div>
-              <div><dt>Email</dt><dd><a href={`mailto:${COMPANY.email}`}>{COMPANY.email}</a></dd></div>
+              <div><dt>Hotline</dt><dd><a href={contact.hotlineLink}>{contact.hotlineDisplay}</a></dd></div>
+              <div><dt>Email</dt><dd><a href={`mailto:${contact.email}`}>{contact.email}</a></dd></div>
               <div>
                 <dt>Office</dt>
                 <dd>
-                  {COMPANY.address}
+                  {contact.address}
                   <br />
-                  <a href={COMPANY.mapLink} target="_blank" rel="noreferrer">Open in map</a>
+                  <a href={contact.mapLink} target="_blank" rel="noreferrer">Open in map</a>
                 </dd>
               </div>
               <div><dt>Website</dt><dd><a href={COMPANY.websiteLink} target="_blank" rel="noreferrer">{COMPANY.website}</a></dd></div>

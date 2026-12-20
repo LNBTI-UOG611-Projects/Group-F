@@ -4,6 +4,7 @@ import cors from "cors";
 
 import authRoutes from "./routes/auth.routes.js";
 import feedbackRoutes from "./routes/feedback.routes.js"; // Yasasmi
+import settingsRoutes from "./routes/settings.routes.js"; // Yasasmi
 import categoriesRoutes from "./routes/categories.routes.js"; // Yasasmi
 import adminRoutes from "./routes/admin.routes.js"; // Yasasmi
 import subAdminRoutes from "./routes/subAdmin.routes.js"; // Sunera
@@ -41,6 +42,7 @@ app.get("/api/health", (req, res) => {
 app.use("/api/auth", authRoutes);
 app.use("/api/categories", categoriesRoutes);
 app.use("/api/feedback", feedbackRoutes);
+app.use("/api/settings", settingsRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api/sub-admin", subAdminRoutes);
 app.use("/api/customers", customerRoutes);
