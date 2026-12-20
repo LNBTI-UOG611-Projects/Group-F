@@ -11,6 +11,7 @@ import indoorPhoto from "../../assets/home/treatment-indoor.jpg";
 import foggingPhoto from "../../assets/home/fogging-warehouse.jpg";
 import inspectionPhoto from "../../assets/home/inspection-kitchen.jpg";
 import HomeChemicals from "./HomeChemicals";
+import HomeReviews from "./HomeReviews";
 import "./HomePage.css";
 
 const SINCE = 1970;
@@ -51,6 +52,7 @@ function HomePage() {
             <a href="#services">Services</a>
             <a href="#chemicals">Approved chemicals</a>
             <a href="#how">How it works</a>
+            <a href="#reviews">Reviews</a>
             <a href="#contact">Contact</a>
           </nav>
           <div className="home-header-actions">
@@ -194,6 +196,9 @@ function HomePage() {
             </Link>
           </div>
         </section>
+
+        {/* ---------- Customer reviews (only ones the Main Admin published) ---------- */}
+        <HomeReviews />
 
         {/* ---------- Customers ---------- */}
         <section className="home-customers" aria-labelledby="customers-title">

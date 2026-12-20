@@ -1,0 +1,4 @@
+/* Star rating. Gold is the official accent colour; empty stars use the border grey. */
+.stars { display: inline-flex; gap: 2px; line-height: 1; white-space: nowrap; }
+.star { font-size: 1.1em; color: var(--color-border); }
+.star-on { color: var(--color-accent); }
