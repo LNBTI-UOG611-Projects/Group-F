@@ -3,6 +3,7 @@ import express from "express";
 import cors from "cors";
 
 import authRoutes from "./routes/auth.routes.js";
+import feedbackRoutes from "./routes/feedback.routes.js"; // Yasasmi
 import categoriesRoutes from "./routes/categories.routes.js"; // Yasasmi
 import adminRoutes from "./routes/admin.routes.js"; // Yasasmi
 import subAdminRoutes from "./routes/subAdmin.routes.js"; // Sunera
@@ -39,6 +40,7 @@ app.get("/api/health", (req, res) => {
 // Each member only edits their own router file, never this file.
 app.use("/api/auth", authRoutes);
 app.use("/api/categories", categoriesRoutes);
+app.use("/api/feedback", feedbackRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api/sub-admin", subAdminRoutes);
 app.use("/api/customers", customerRoutes);

@@ -2,6 +2,7 @@
 // Dashboard counts and leave request approval (INTERIM_PLAN §3–§4).
 import { FieldValue } from "firebase-admin/firestore";
 import { createDocumentsService } from "./documents.service.js";
+import { createFeedbackService } from "./feedback.service.js";
 
 // An error that carries the HTTP status code the route should send.
 function httpError(status, message) {
@@ -20,17 +21,19 @@ export function createAdminService(db) {
   // The Safety Documents rules (expired / expiring soon) live in documents.service.js.
   // The dashboard reuses them, so both pages always agree.
   const documentsService = createDocumentsService(db);
+  const feedbackService = createFeedbackService(db);
 
   // DASHBOARD: counts for the Main Admin home page.
   // The collections are small, so we read them and count in JavaScript.
   async function getDashboard() {
-    const [requests, leaves, inventory, customers, employees, allDocuments] = await Promise.all([
+    const [requests, leaves, inventory, customers, employees, allDocuments, pendingReviews] = await Promise.all([
       db.collection("serviceRequests").get(),
       db.collection("leaveRequests").where("status", "==", "pending").get(),
       db.collection("inventoryItems").where("status", "==", "active").get(),
       db.collection("customers").where("status", "==", "active").get(),
       db.collection("employees").where("status", "==", "active").get(),
       documentsService.listAll(), // already sorted: expired first, then soonest expiry
+      feedbackService.pendingCount(), // customer reviews waiting for the Main Admin
     ]);
 
     // Start every status at 0, then add 1 for each request
@@ -73,6 +76,7 @@ export function createAdminService(db) {
       lowStockCount: lowStockItems.length,
       lowStockItems,
       documents,
+      pendingReviews,
     };
   }
 
