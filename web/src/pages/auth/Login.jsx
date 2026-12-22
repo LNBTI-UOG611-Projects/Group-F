@@ -5,8 +5,7 @@ import { ROLE_HOME } from "../../config/roles";
 import GoogleSignIn from "./GoogleSignIn";
 import ForgotPassword from "./ForgotPassword";
 import TwoFactorStep from "./TwoFactorStep";
-import "./Login.css";
-import "./Register.css"; // shared "auth-switch" link style
+import AuthShell from "./AuthShell";
 
 function Login() {
   const { user, loading: authLoading, login, pendingTwoFactor } = useAuth();
@@ -70,92 +69,83 @@ function Login() {
   };
 
   return (
-    <div className="login-page">
-      <div className="login-card">
-        <Link to="/" className="auth-back">← Back to home</Link>
-
-        {/* The logo also goes back to the home page */}
-        <Link to="/" className="login-brand" aria-label="PCI Colombo home page">
-          <div className="brand-symbol">PCI</div>
-          <h1>PCI Colombo</h1>
-          <p>Pest Control Service Management System</p>
-        </Link>
-
-        {/* Staff who typed the right password: step 2, the emailed code */}
-        {pendingTwoFactor ? (
-          <TwoFactorStep />
-        ) : /* "Forgot password?" replaces the sign-in form until the user goes back */
-        showForgot ? (
-          <ForgotPassword initialEmail={email} onBack={() => setShowForgot(false)} />
-        ) : (
+    <AuthShell>
+      {/* Staff who typed the right password: step 2, the emailed code */}
+      {pendingTwoFactor ? (
+        <TwoFactorStep />
+      ) : /* "Forgot password?" replaces the sign-in form until the user goes back */
+      showForgot ? (
+        <ForgotPassword initialEmail={email} onBack={() => setShowForgot(false)} />
+      ) : (
         <>
-        <h2>Welcome Back</h2>
-        <p className="login-subtitle">Sign in to access your dashboard</p>
+          <h2>Welcome back</h2>
+          <p className="login-subtitle">Sign in to open your dashboard</p>
 
-        {/* Hidden while a new Google customer adds their phone number */}
-        {!googleNeedsPhone && (
-        <form onSubmit={handleLogin} noValidate>
-          <label htmlFor="email">Email Address</label>
-          <input
-            id="email"
-            type="email"
-            placeholder="Enter your email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            autoComplete="username"
-            required
-          />
+          {/* Hidden while a new Google customer adds their phone number */}
+          {!googleNeedsPhone && (
+            <form onSubmit={handleLogin} noValidate>
+              <div className="auth-field">
+                <label htmlFor="email">Email address</label>
+                <input
+                  id="email"
+                  type="email"
+                  placeholder="Enter your email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  autoComplete="username"
+                  required
+                />
+              </div>
 
-          <label htmlFor="password">Password</label>
-          <div className="password-container">
-            <input
-              id="password"
-              type={showPassword ? "text" : "password"}
-              placeholder="Enter your password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              autoComplete="current-password"
-              required
-            />
-            <button
-              type="button"
-              className="toggle-password"
-              onClick={() => setShowPassword(!showPassword)}
-              aria-label={showPassword ? "Hide password" : "Show password"}
-            >
-              {showPassword ? "Hide" : "Show"}
-            </button>
-          </div>
+              <div className="auth-field">
+                <label htmlFor="password">Password</label>
+                <div className="password-container">
+                  <input
+                    id="password"
+                    type={showPassword ? "text" : "password"}
+                    placeholder="Enter your password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    autoComplete="current-password"
+                    required
+                  />
+                  <button
+                    type="button"
+                    className="toggle-password"
+                    onClick={() => setShowPassword(!showPassword)}
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+                  >
+                    {showPassword ? "Hide" : "Show"}
+                  </button>
+                </div>
+              </div>
 
-          <button type="button" className="forgot-link" onClick={() => setShowForgot(true)}>
-            Forgot password?
-          </button>
+              <button type="button" className="forgot-link" onClick={() => setShowForgot(true)}>
+                Forgot password?
+              </button>
 
-          {error && (
-            <p className="login-error" role="alert">
-              {error}
-            </p>
+              {error && (
+                <p className="login-error" role="alert">
+                  {error}
+                </p>
+              )}
+
+              <button type="submit" className="login-button" disabled={loading}>
+                {loading ? "Signing in..." : "Sign in"}
+              </button>
+            </form>
           )}
 
-          <button type="submit" className="login-button" disabled={loading}>
-            {loading ? "Signing In..." : "Sign In"}
-          </button>
-        </form>
-        )}
+          <GoogleSignIn onNeedsPhoneChange={setGoogleNeedsPhone} />
 
-        <GoogleSignIn onNeedsPhoneChange={setGoogleNeedsPhone} />
-
-        {!googleNeedsPhone && (
-          <p className="auth-switch">
-            New customer? <Link to="/register">Create an account</Link>
-          </p>
-        )}
+          {!googleNeedsPhone && (
+            <p className="auth-switch">
+              New customer? <Link to="/register">Create an account</Link>
+            </p>
+          )}
         </>
-        )}
-
-        <p className="login-footer">© 2026 PCI Colombo. All rights reserved.</p>
-      </div>
-    </div>
+      )}
+    </AuthShell>
   );
 }
 

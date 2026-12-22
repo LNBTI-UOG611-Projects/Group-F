@@ -4,8 +4,7 @@ import { useAuth } from "../../context/AuthContext";
 import { ROLE_HOME } from "../../config/roles";
 import { api } from "../../services/api";
 import GoogleSignIn from "./GoogleSignIn";
-import "./Login.css"; // same card look as the login page
-import "./Register.css";
+import AuthShell from "./AuthShell";
 
 const EMPTY = { displayName: "", email: "", contactNumber: "", password: "", confirmPassword: "" };
 
@@ -71,48 +70,50 @@ function Register() {
   };
 
   return (
-    <div className="login-page">
-      <div className="login-card register-card">
-        <Link to="/" className="auth-back">← Back to home</Link>
+    <AuthShell>
+      <h2>Create an account</h2>
+      <p className="login-subtitle">Sign up to request and track pest control services</p>
 
-        {/* The logo also goes back to the home page */}
-        <Link to="/" className="login-brand" aria-label="PCI Colombo home page">
-          <div className="brand-symbol">PCI</div>
-          <h1>PCI Colombo</h1>
-          <p>Pest Control Service Management System</p>
-        </Link>
-
-        <h2>Create an Account</h2>
-        <p className="login-subtitle">Sign up to request and track pest control services</p>
-
-        {/* Hidden while a new Google customer adds their phone number */}
-        {!googleNeedsPhone && (
+      {/* Hidden while a new Google customer adds their phone number */}
+      {!googleNeedsPhone && (
         <form onSubmit={handleRegister} noValidate>
-          <label htmlFor="displayName">Full Name</label>
-          <input id="displayName" placeholder="Enter your full name" value={form.displayName}
-            onChange={update("displayName")} autoComplete="name" maxLength={80} />
-
-          <label htmlFor="reg-email">Email Address</label>
-          <input id="reg-email" type="email" placeholder="Enter your email" value={form.email}
-            onChange={update("email")} autoComplete="email" />
-
-          <label htmlFor="contactNumber">Phone Number</label>
-          <input id="contactNumber" type="tel" placeholder="e.g. 0771234567" value={form.contactNumber}
-            onChange={update("contactNumber")} autoComplete="tel" />
-
-          <label htmlFor="reg-password">Password</label>
-          <div className="password-container">
-            <input id="reg-password" type={showPassword ? "text" : "password"} placeholder="At least 8 characters"
-              value={form.password} onChange={update("password")} autoComplete="new-password" />
-            <button type="button" className="toggle-password" onClick={() => setShowPassword(!showPassword)}
-              aria-label={showPassword ? "Hide password" : "Show password"}>
-              {showPassword ? "Hide" : "Show"}
-            </button>
+          <div className="auth-row auth-field">
+            <div>
+              <label htmlFor="displayName">Full name</label>
+              <input id="displayName" placeholder="Your full name" value={form.displayName}
+                onChange={update("displayName")} autoComplete="name" maxLength={80} />
+            </div>
+            <div>
+              <label htmlFor="contactNumber">Phone number</label>
+              <input id="contactNumber" type="tel" placeholder="e.g. 0771234567" value={form.contactNumber}
+                onChange={update("contactNumber")} autoComplete="tel" />
+            </div>
           </div>
 
-          <label htmlFor="confirmPassword">Confirm Password</label>
-          <input id="confirmPassword" type={showPassword ? "text" : "password"} placeholder="Enter the password again"
-            value={form.confirmPassword} onChange={update("confirmPassword")} autoComplete="new-password" />
+          <div className="auth-field">
+            <label htmlFor="reg-email">Email address</label>
+            <input id="reg-email" type="email" placeholder="Enter your email" value={form.email}
+              onChange={update("email")} autoComplete="email" />
+          </div>
+
+          <div className="auth-row auth-field">
+            <div>
+              <label htmlFor="reg-password">Password</label>
+              <div className="password-container">
+                <input id="reg-password" type={showPassword ? "text" : "password"} placeholder="8+ characters"
+                  value={form.password} onChange={update("password")} autoComplete="new-password" />
+                <button type="button" className="toggle-password" onClick={() => setShowPassword(!showPassword)}
+                  aria-label={showPassword ? "Hide password" : "Show password"}>
+                  {showPassword ? "Hide" : "Show"}
+                </button>
+              </div>
+            </div>
+            <div>
+              <label htmlFor="confirmPassword">Confirm password</label>
+              <input id="confirmPassword" type={showPassword ? "text" : "password"} placeholder="Type it again"
+                value={form.confirmPassword} onChange={update("confirmPassword")} autoComplete="new-password" />
+            </div>
+          </div>
 
           {error && (
             <p className="login-error" role="alert">
@@ -121,23 +122,22 @@ function Register() {
           )}
 
           <button type="submit" className="login-button" disabled={loading}>
-            {loading ? "Creating Account..." : "Create Account"}
+            {loading ? "Creating account..." : "Create account"}
           </button>
         </form>
-        )}
+      )}
 
-        <GoogleSignIn onNeedsPhoneChange={setGoogleNeedsPhone} />
+      <GoogleSignIn onNeedsPhoneChange={setGoogleNeedsPhone} />
 
-        {!googleNeedsPhone && (
-          <p className="auth-switch">
-            Already have an account? <Link to="/login">Sign in</Link>
-          </p>
-        )}
-        <p className="register-note">
-          Sign-up is for customers. Staff accounts are created by PCI Colombo.
+      {!googleNeedsPhone && (
+        <p className="auth-switch">
+          Already have an account? <Link to="/login">Sign in</Link>
         </p>
-      </div>
-    </div>
+      )}
+      <p className="register-note">
+        Sign-up is for customers. Staff accounts are created by PCI Colombo.
+      </p>
+    </AuthShell>
   );
 }
 
