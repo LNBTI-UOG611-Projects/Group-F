@@ -4,9 +4,11 @@ import { Router } from "express";
 import { db } from "../config/firebaseAdmin.js";
 import { verifyToken, authorizeRoles } from "../middleware/auth.js";
 import { createSubAdminService } from "../services/subAdmin.service.js";
+import { createQuotationsService } from "../services/quotations.service.js";
 
 const router = Router();
 const subAdmin = createSubAdminService(db);
+const quotations = createQuotationsService(db);
 
 // Every route below needs a valid login AND the sub_admin role
 router.use(verifyToken, authorizeRoles("sub_admin"));
@@ -140,6 +142,43 @@ router.post("/inspections/:id/treatment-plan", async (req, res) => {
     success: true,
     message: plan.version === 1 ? "Treatment plan sent to the customer" : "Treatment plan updated",
     data: plan,
+  });
+});
+
+// ---------- Quotations (claude/quotations.md) ----------
+
+// GET /api/sub-admin/quotations   (optional ?status=sent|accepted|declined)
+router.get("/quotations", async (req, res) => {
+  const list = await quotations.listQuotations(req.query.status);
+
+  res.status(200).json({
+    success: true,
+    message: "Quotations retrieved",
+    data: list,
+  });
+});
+
+// GET /api/sub-admin/inspections/:id/quotation   (data is null if there is none yet)
+router.get("/inspections/:id/quotation", async (req, res) => {
+  const quotation = await quotations.getQuotation(req.params.id);
+
+  res.status(200).json({
+    success: true,
+    message: quotation ? "Quotation retrieved" : "No quotation yet",
+    data: quotation,
+  });
+});
+
+// POST /api/sub-admin/inspections/:id/quotation   (creates or changes the quotation)
+// Body: { "lines": [{ "description", "quantity", "unit", "unitPrice" }],
+//         "discount": 0, "taxRate": 0, "validUntil": "2027-01-31", "notes": "" }
+router.post("/inspections/:id/quotation", async (req, res) => {
+  const quotation = await quotations.saveQuotation(req.params.id, req.body || {}, req.user.uid);
+
+  res.status(200).json({
+    success: true,
+    message: quotation.version === 1 ? "Quotation sent to the customer" : "Quotation updated",
+    data: quotation,
   });
 });
 
