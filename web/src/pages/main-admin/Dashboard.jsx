@@ -2,7 +2,7 @@
 // Calls GET /api/admin/dashboard (INTERIM_PLAN §4), which returns:
 //   { totalRequests, requestsByStatus, pendingLeaveRequests, activeCustomers,
 //     activeEmployees, lowStockCount, lowStockItems,
-//     documents: { total, expired, expiringSoon, needsReview, attention: [...] } }
+//     documents: { total, expired, expiringSoon, needsReview, attention: [...] }, pendingReviews }
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../../services/api";
@@ -137,6 +137,13 @@ function Dashboard() {
               )}
             </Card>
           </div>
+
+          {data.pendingReviews > 0 && (
+            <p className="dashboard-note">
+              {data.pendingReviews} customer review{data.pendingReviews > 1 ? "s are" : " is"} waiting for you to
+              publish or hide. <Link to="/main-admin/reviews" className="dashboard-link">Review →</Link>
+            </p>
+          )}
 
           {data.pendingLeaveRequests > 0 && (
             <p className="dashboard-note">
