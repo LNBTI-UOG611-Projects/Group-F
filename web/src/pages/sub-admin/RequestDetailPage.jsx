@@ -185,7 +185,8 @@ function RequestDetailPage() {
   const canCancel = ["pending", "inspection_scheduled"].includes(request.status);
 
   return (
-    <>
+    // sa-stack puts the same space between every card on this page
+    <div className="sa-stack">
       {backLink}
       <ErrorMessage message={error} />
 
@@ -374,7 +375,7 @@ function RequestDetailPage() {
           </Button>
         </div>
       )}
-    </>
+    </div>
   );
 }
 

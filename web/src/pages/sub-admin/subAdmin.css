@@ -241,3 +241,20 @@
 .sa-totals .sa-total { color: var(--color-primary); font-weight: 700; font-size: var(--text-base, 1rem); }
 
 .sa-table th.sa-num { text-align: right; }
+/* ---------- Request detail: space between the cards ---------- */
+.sa-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.sa-stack > .sa-back,
+.sa-stack > .sa-grid,
+.sa-stack > .sa-cancel-request { margin: 0; }
+.sa-stack > .sa-back { align-self: flex-start; }
+
+/* Two detail lists in one card (Treatment plan): a little space, same label width */
+.sa-details + .sa-details { margin-top: var(--space-2); }
+.sa-stack .card .sa-details { grid-template-columns: 170px 1fr; }
+@media (max-width: 480px) {
+  .sa-stack .card .sa-details { grid-template-columns: max-content 1fr; }
+}
