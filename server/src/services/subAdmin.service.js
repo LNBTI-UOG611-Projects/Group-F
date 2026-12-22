@@ -76,6 +76,11 @@ function householdWarnings(items, household = {}) {
 // Two inspections for the same employee must be at least this far apart
 const CLASH_HOURS = 2;
 
+// "2026-12-23": the day in Sri Lanka time (leave dates are saved like this)
+function colomboDay(date) {
+  return date.toLocaleDateString("en-CA", { timeZone: "Asia/Colombo" });
+}
+
 // "23 Dec 2026, 10:00" in Sri Lanka time, for error messages
 function colomboTime(date) {
   return date.toLocaleString("en-GB", {
@@ -89,14 +94,32 @@ function colomboTime(date) {
 }
 
 export function createSubAdminService(db) {
-  // Stops a booking when the employee already has another inspection
-  // less than CLASH_HOURS before or after this time.
+  // Stops a booking when the employee is on approved leave that day, or already
+  // has another inspection less than CLASH_HOURS before or after this time.
   // ignoreInspectionId: when editing, the inspection being edited is skipped.
   // Must be called inside a transaction, before any write.
   async function checkEmployeeFree(transaction, employeeId, date, ignoreInspectionId) {
-    const inspections = await transaction.get(
-      db.collection("siteInspections").where("assignedEmployeeId", "==", employeeId)
-    );
+    const [inspections, leaves] = await Promise.all([
+      transaction.get(
+        db.collection("siteInspections").where("assignedEmployeeId", "==", employeeId)
+      ),
+      transaction.get(db.collection("leaveRequests").where("employeeId", "==", employeeId)),
+    ]);
+
+    // 1. Approved leave on that day (leave dates are "YYYY-MM-DD" strings,
+    //    so they can be compared as text)
+    const day = colomboDay(date);
+    for (const doc of leaves.docs) {
+      const leave = doc.data();
+      if (leave.status === "approved" && leave.startDate <= day && day <= leave.endDate) {
+        throw httpError(
+          409,
+          `This employee is on approved leave on ${day}. Choose another day or another employee.`
+        );
+      }
+    }
+
+    // 2. Another inspection too close to this time
 
     const gap = CLASH_HOURS * 60 * 60 * 1000; // hours -> milliseconds
     for (const doc of inspections.docs) {
