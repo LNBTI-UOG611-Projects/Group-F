@@ -53,6 +53,9 @@ function GoogleSignIn({ onNeedsPhoneChange = () => {} }) {
       const result = await loginWithGoogle();
       if (result.needsDetails) {
         showPhoneStep({ email: result.email, displayName: result.displayName });
+      } else if (result.needsTwoFactor) {
+        // Staff still owe their emailed code: the login page shows that step
+        navigate("/login", { replace: true });
       } else {
         goHome(result.profile);
       }
