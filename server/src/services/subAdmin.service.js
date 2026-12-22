@@ -72,7 +72,48 @@ function householdWarnings(items, household = {}) {
   return warnings;
 }
 
+// ---------- Employee availability (no double booking) ----------
+// Two inspections for the same employee must be at least this far apart
+const CLASH_HOURS = 2;
+
+// "23 Dec 2026, 10:00" in Sri Lanka time, for error messages
+function colomboTime(date) {
+  return date.toLocaleString("en-GB", {
+    timeZone: "Asia/Colombo",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
 export function createSubAdminService(db) {
+  // Stops a booking when the employee already has another inspection
+  // less than CLASH_HOURS before or after this time.
+  // ignoreInspectionId: when editing, the inspection being edited is skipped.
+  // Must be called inside a transaction, before any write.
+  async function checkEmployeeFree(transaction, employeeId, date, ignoreInspectionId) {
+    const inspections = await transaction.get(
+      db.collection("siteInspections").where("assignedEmployeeId", "==", employeeId)
+    );
+
+    const gap = CLASH_HOURS * 60 * 60 * 1000; // hours -> milliseconds
+    for (const doc of inspections.docs) {
+      if (doc.id === ignoreInspectionId) continue;
+      const other = doc.data();
+      if (other.status !== "scheduled" && other.status !== "in_progress") continue;
+
+      const otherTime = other.scheduledAt instanceof Timestamp ? other.scheduledAt.toDate() : null;
+      if (otherTime && Math.abs(otherTime.getTime() - date.getTime()) < gap) {
+        throw httpError(
+          409,
+          `This employee already has an inspection at ${colomboTime(otherTime)}. ` +
+            `Choose a time at least ${CLASH_HOURS} hours apart, or another employee.`
+        );
+      }
+    }
+  }
   // All service requests, newest first. Optional filter by status.
   async function listServiceRequests(status) {
     if (status !== undefined && !REQUEST_STATUSES.includes(status)) {
@@ -179,6 +220,7 @@ export function createSubAdminService(db) {
       if (!employeeDoc.exists || employeeDoc.data().status !== "active") {
         throw httpError(400, "Employee not found or not active");
       }
+      await checkEmployeeFree(transaction, employeeId, date, null);
 
       const request = requestDoc.data();
 
@@ -322,6 +364,14 @@ export function createSubAdminService(db) {
       if (employeeRef && (!employeeDoc.exists || employeeDoc.data().status !== "active")) {
         throw httpError(400, "Employee not found or not active");
       }
+
+      // Check the employee and time the inspection will have after the change
+      const current = inspectionDoc.data();
+      const newEmployeeId = employeeId ?? current.assignedEmployeeId;
+      const newTime = changes.scheduledAt
+        ? changes.scheduledAt.toDate()
+        : current.scheduledAt.toDate();
+      await checkEmployeeFree(transaction, newEmployeeId, newTime, id);
 
       transaction.update(inspectionRef, changes);
     });
