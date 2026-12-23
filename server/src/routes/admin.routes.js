@@ -11,6 +11,7 @@ import documentsRouter from "./adminDocuments.routes.js";
 import feedbackRouter from "./adminFeedback.routes.js";
 import reportsRouter from "./adminReports.routes.js";
 import settingsRouter from "./adminSettings.routes.js";
+import serviceReportsRouter from "./adminServiceReports.routes.js";
 
 const router = Router();
 
@@ -25,5 +26,6 @@ router.use("/compliance-documents", documentsRouter);         // /api/admin/comp
 router.use("/feedback", feedbackRouter);                      // /api/admin/feedback
 router.use("/reports", reportsRouter);                        // /api/admin/reports
 router.use("/settings", settingsRouter);                      // /api/admin/settings
+router.use("/service-reports", serviceReportsRouter);         // /api/admin/service-reports
 
 export default router;
