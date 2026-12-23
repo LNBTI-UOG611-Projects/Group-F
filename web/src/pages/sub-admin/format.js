@@ -111,3 +111,27 @@ export function toInputValue(date) {
     `T${pad(date.getHours())}:${pad(date.getMinutes())}`
   );
 }
+// ---------- Quotations ----------
+
+// 12500 -> "LKR 12,500.00"
+export function formatMoney(value) {
+  const number = typeof value === "number" && Number.isFinite(value) ? value : 0;
+  return `LKR ${number.toLocaleString("en-LK", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
+
+// Money to 2 decimals, the same rule as the server (only for the preview)
+export function roundMoney(value) {
+  return Math.round((value + Number.EPSILON) * 100) / 100;
+}
+
+// "2026-12-22": today in Sri Lanka time, the same rule as the server
+export function colomboToday() {
+  return new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Colombo" });
+}
+
+// Quotation status -> badge colour and words
+export const QUOTATION_STATUS = {
+  sent: ["pending", "Waiting for customer"],
+  accepted: ["approved", "Accepted"],
+  declined: ["rejected", "Declined"],
+};

@@ -9,6 +9,7 @@ import StatusBadge from "../../components/common/StatusBadge";
 import LoadingSpinner from "../../components/common/LoadingSpinner";
 import ErrorMessage from "../../components/common/ErrorMessage";
 import TreatmentPlanCard from "./TreatmentPlanCard";
+import QuotationCard from "./QuotationCard";
 import { useConfirm, useToast } from "../../components/common/feedback";
 import {
   capitalize,
@@ -184,7 +185,8 @@ function RequestDetailPage() {
   const canCancel = ["pending", "inspection_scheduled"].includes(request.status);
 
   return (
-    <>
+    // sa-stack puts the same space between every card on this page
+    <div className="sa-stack">
       {backLink}
       <ErrorMessage message={error} />
 
@@ -360,6 +362,11 @@ function RequestDetailPage() {
         <TreatmentPlanCard request={request} />
       )}
 
+      {/* The price, sent together with the plan (it doesn't depend on the plan) */}
+      {request.status === "inspection_completed" && request.inspectionId && (
+        <QuotationCard request={request} />
+      )}
+
       {canCancel && (
         <div className="sa-cancel-request">
           <span>Customer phoned to cancel?</span>
@@ -368,7 +375,7 @@ function RequestDetailPage() {
           </Button>
         </div>
       )}
-    </>
+    </div>
   );
 }
 
