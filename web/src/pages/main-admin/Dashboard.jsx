@@ -2,7 +2,8 @@
 // Calls GET /api/admin/dashboard (INTERIM_PLAN §4), which returns:
 //   { totalRequests, requestsByStatus, pendingLeaveRequests, activeCustomers,
 //     activeEmployees, lowStockCount, lowStockItems,
-//     documents: { total, expired, expiringSoon, needsReview, attention: [...] }, pendingReviews }
+//     documents: { total, expired, expiringSoon, needsReview, attention: [...] }, pendingReviews,
+//     recentActivity: [{ id, type, text, at, link }] }
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../../services/api";
@@ -25,6 +26,27 @@ function documentProblem(doc) {
     return { tone: "pending", label: doc.daysToExpiry === 0 ? "Expires today" : `Expires in ${doc.daysToExpiry} day${doc.daysToExpiry === 1 ? "" : "s"}` };
   }
   return { tone: "pending", label: "Needs review" };
+}
+
+// Label and badge colour for each kind of activity
+const ACTIVITY_TYPES = {
+  request: { label: "Request", tone: "pending" },
+  customer: { label: "New customer", tone: "active" },
+  leave: { label: "Leave", tone: "pending" },
+  review: { label: "Review", tone: "active" },
+};
+
+// "just now", "5 minutes ago", "2 hours ago", "yesterday", or the date
+function timeAgo(iso) {
+  const minutes = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
+  if (minutes < 1) return "just now";
+  if (minutes < 60) return `${minutes} minute${minutes === 1 ? "" : "s"} ago`;
+  const hours = Math.round(minutes / 60);
+  if (hours < 24) return `${hours} hour${hours === 1 ? "" : "s"} ago`;
+  const days = Math.round(hours / 24);
+  if (days === 1) return "yesterday";
+  if (days < 7) return `${days} days ago`;
+  return new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 }
 
 // "Good morning" / "Good afternoon" / "Good evening" from the current hour
@@ -137,6 +159,35 @@ function Dashboard() {
               )}
             </Card>
           </div>
+
+          <Card title="Recent activity">
+            {data.recentActivity.length === 0 ? (
+              <p className="text-muted">
+                Nothing yet. New customers, service requests, leave requests and reviews will show up here.
+              </p>
+            ) : (
+              <ul className="dashboard-activity">
+                {data.recentActivity.map((item) => {
+                  const kind = ACTIVITY_TYPES[item.type] || ACTIVITY_TYPES.request;
+                  return (
+                    <li key={item.id}>
+                      <StatusBadge status={kind.tone} label={kind.label} />
+                      <span className="dashboard-activity-text">
+                        {item.link ? (
+                          <Link to={item.link} className="dashboard-link">{item.text}</Link>
+                        ) : (
+                          item.text
+                        )}
+                      </span>
+                      <span className="text-muted dashboard-activity-time" title={new Date(item.at).toLocaleString("en-GB")}>
+                        {timeAgo(item.at)}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </Card>
 
           {data.pendingReviews > 0 && (
             <p className="dashboard-note">
