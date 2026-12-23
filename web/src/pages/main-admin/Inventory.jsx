@@ -10,6 +10,7 @@
 // and GET /api/categories/pests for the pest checkboxes.
 // Stock quantities are not edited here: they change only through stock movements.
 import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { api } from "../../services/api";
 import Button from "../../components/common/Button";
 import Card from "../../components/common/Card";
@@ -51,6 +52,9 @@ function hasSafety(item) {
 function Inventory() {
   const confirm = useConfirm(); // our own confirmation pop-up
   const toast = useToast();     // success messages in the corner
+  // The dashboard's "Low stock items" card opens this page as /main-admin/inventory?show=low
+  const [searchParams] = useSearchParams();
+  const [lowOnly, setLowOnly] = useState(searchParams.get("show") === "low");
   const [items, setItems] = useState([]);
   const [pests, setPests] = useState([]);        // active pest categories for the checkboxes
   const [loading, setLoading] = useState(true);
@@ -239,6 +243,7 @@ function Inventory() {
   const stockItem = items.find((i) => i.id === stockItemId);
   const safetyItem = items.find((i) => i.id === safetyItemId);
   const lowStockCount = items.filter(isLowStock).length;
+  const visibleItems = lowOnly && lowStockCount > 0 ? items.filter(isLowStock) : items; // never an empty list with no way back
 
   return (
     <Card
@@ -247,7 +252,10 @@ function Inventory() {
     >
       {lowStockCount > 0 && (
         <p className="inventory-alert">
-          {lowStockCount} item{lowStockCount > 1 ? "s are" : " is"} at or below the reorder level.
+          {lowStockCount} item{lowStockCount > 1 ? "s are" : " is"} at or below the reorder level.{" "}
+          <button type="button" className="inventory-alert-toggle" onClick={() => setLowOnly(!lowOnly)}>
+            {lowOnly ? "Show all items" : "Show only these"}
+          </button>
         </p>
       )}
 
@@ -379,7 +387,7 @@ function Inventory() {
               </tr>
             </thead>
             <tbody>
-              {items.map((item) => (
+              {visibleItems.map((item) => (
                 <tr key={item.id}>
                   <td>
                     <span className="inventory-name">{item.name}</span>

@@ -6,6 +6,7 @@
 //   PATCH /api/admin/users/:uid/restore
 // Customers create their own accounts on the sign-up page.
 import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { api } from "../../services/api";
 import { useAuth } from "../../context/AuthContext";
 import { ROLE_LABELS } from "../../config/roles";
@@ -36,7 +37,10 @@ function Users() {
   const toast = useToast();     // success messages in the corner
 
   const [users, setUsers] = useState([]);
-  const [filter, setFilter] = useState("");
+  // The dashboard cards open this page as /main-admin/users?role=customer (or employee)
+  const [searchParams] = useSearchParams();
+  const roleFromAddress = searchParams.get("role");
+  const [filter, setFilter] = useState(FILTERS.some((f) => f.value && f.value === roleFromAddress) ? roleFromAddress : "");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
