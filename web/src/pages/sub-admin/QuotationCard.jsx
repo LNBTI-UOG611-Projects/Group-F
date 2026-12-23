@@ -3,6 +3,7 @@
 // Calls:
 //   GET  /api/sub-admin/inspections/:id/quotation   the saved quotation, or null
 //   POST /api/sub-admin/inspections/:id/quotation   { lines, discount, taxRate, validUntil, notes }
+//   GET  /api/sub-admin/inspections/:id/treatment-plan   only to fill lines from the chosen chemicals
 // The totals shown while typing are only a preview: the server works out the real ones.
 import { useEffect, useState } from "react";
 import { api } from "../../services/api";
@@ -26,6 +27,7 @@ function QuotationCard({ request }) {
   const inspectionId = request.inspectionId;
 
   const [quotation, setQuotation] = useState(null);
+  const [plan, setPlan] = useState(null); // the treatment plan, if one was sent
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -43,9 +45,14 @@ function QuotationCard({ request }) {
     let ignore = false;
     async function load() {
       try {
-        const data = await api.get(`/api/sub-admin/inspections/${inspectionId}/quotation`);
+        const [data, planData] = await Promise.all([
+          api.get(`/api/sub-admin/inspections/${inspectionId}/quotation`),
+          // The plan is only a helper here: if it fails, the quotation still works
+          api.get(`/api/sub-admin/inspections/${inspectionId}/treatment-plan`).catch(() => null),
+        ]);
         if (!ignore) {
           setQuotation(data);
+          setPlan(planData);
           if (!data) startEditing(null); // no quotation yet: open the form straight away
         }
       } catch (err) {
@@ -84,6 +91,26 @@ function QuotationCard({ request }) {
     setLines((list) => list.map((l, i) => (i === index ? { ...l, [field]: value } : l)));
   }
   const addLine = () => setLines((list) => [...list, emptyLine()]);
+
+  // One line per chemical in the treatment plan, with the price left empty to type in.
+  // Chemicals already in the list are skipped, and an empty first line is replaced.
+  const planLines = (plan?.items || []).map((item) => ({
+    description: `${item.name} treatment`,
+    quantity: "1",
+    unit: "visit",
+    unitPrice: "",
+  }));
+  function addFromPlan() {
+    setLines((list) => {
+      const used = new Set(list.map((l) => l.description.trim().toLowerCase()));
+      const extra = planLines.filter((l) => !used.has(l.description.toLowerCase()));
+      const isEmpty = (l) => !l.description.trim() && !String(l.unitPrice).trim();
+      const kept = list.filter((l) => !isEmpty(l));
+      const next = [...kept, ...extra].slice(0, MAX_LINES);
+      return next.length > 0 ? next : list; // never leave the table with no lines
+    });
+    setFormError("");
+  }
   const removeLine = (index) => setLines((list) => list.filter((_, i) => i !== index));
 
   // Preview of the totals (same formula as the server)
@@ -266,6 +293,11 @@ function QuotationCard({ request }) {
             <Button variant="secondary" small onClick={addLine} disabled={lines.length >= MAX_LINES}>
               + Add line
             </Button>
+            {planLines.length > 0 && (
+              <Button variant="secondary" small onClick={addFromPlan}>
+                Add chemicals from the treatment plan
+              </Button>
+            )}
           </div>
 
           <div className="sa-row">
