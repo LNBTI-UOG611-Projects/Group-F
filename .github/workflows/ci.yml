@@ -1,0 +1,78 @@
+# Automatic checks. GitHub runs this on every pull request into develop or main, and
+# on every push to develop. A red cross on a pull request means something broke:
+# open the failed step to see why. Nobody needs to start it by hand.
+name: CI
+
+on:
+  pull_request:
+    branches: [develop, main]
+  push:
+    branches: [develop]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  server:
+    name: Server (syntax + tests)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - name: Install packages
+        run: npm ci
+      - name: Check every server file for syntax errors
+        run: find src test testing -name '*.js' -print0 | xargs -0 -n1 node --check
+      - name: Run the tests
+        run: npm test
+        env:
+          FIREBASE_PROJECT_ID: ci-test-project
+      - name: Known vulnerabilities in packages (information only)
+        run: npm audit --omit=dev --audit-level=high
+        continue-on-error: true
+
+  web:
+    name: Web (lint + build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Install packages
+        run: npm ci
+      - name: Lint
+        run: npm run lint
+      - name: Build
+        run: npm run build
+
+  secrets:
+    name: No secret files committed
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Look for key files and private keys
+        run: |
+          if git ls-files | grep -E '(^|/)(serviceAccountKey\.json|\.env(\..+)?)$' | grep -v '\.env\.example$'; then
+            echo "A secret file is committed. Remove it and tell the Leader."; exit 1
+          fi
+          if git grep -nE -e '-----BEGIN [A-Z ]*PRIVATE KEY-----' -- . ; then
+            echo "A private key is in the code."; exit 1
+          fi
+          echo "Clean."

@@ -2,6 +2,9 @@ import "dotenv/config";
 import express from "express";
 import cors from "cors";
 
+import { securityHeaders } from "./middleware/securityHeaders.js";
+import { rateLimit } from "./middleware/rateLimit.js";
+
 import authRoutes from "./routes/auth.routes.js";
 import feedbackRoutes from "./routes/feedback.routes.js"; // Yasasmi
 import settingsRoutes from "./routes/settings.routes.js"; // Yasasmi
@@ -13,13 +16,39 @@ import employeeRoutes from "./routes/employee.routes.js"; // Sasindi
 
 const app = express();
 
+// Do not tell the world which framework we use
+app.disable("x-powered-by");
+
+// Behind a hosting proxy (Render, Railway ...) every visitor looks like the same IP,
+// which would make the rate limits below hit everybody at once. Set TRUST_PROXY=1 in
+// the server's environment when deployed behind one proxy. Locally leave it unset.
+if (process.env.TRUST_PROXY) {
+  const hops = process.env.TRUST_PROXY;
+  app.set("trust proxy", /^\d+$/.test(hops) ? Number(hops) : hops);
+}
+
+app.use(securityHeaders);
+
 app.use(
   cors({
     origin: process.env.CLIENT_ORIGIN || "http://localhost:5173",
   })
 );
 
-app.use(express.json());
+// Bodies bigger than 100 kb are refused with 413 (same size Express uses by default,
+// written out so nobody raises it by accident)
+app.use(express.json({ limit: "100kb" }));
+
+// A generous limit for the whole API (normal use stays far below it). Sign-up, Google
+// sign-in and the emailed code have their own, stricter limits in auth.routes.js.
+app.use(
+  "/api",
+  rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: Number(process.env.RATE_LIMIT_API_MAX) || 1500,
+    message: "Too many requests. Please wait a few minutes and try again.",
+  })
+);
 
 app.get("/", (req, res) => {
   res.status(200).json({
@@ -69,8 +98,14 @@ app.use((err, req, res, next) => {
   });
 });
 
-const PORT = process.env.PORT || 5000;
+// The automatic tests (server/test) load this file and start their own listener,
+// so the real one is skipped when NODE_ENV is "test".
+if (process.env.NODE_ENV !== "test") {
+  const PORT = process.env.PORT || 5000;
 
-app.listen(PORT, () => {
-  console.log(`PCI Colombo server running on port ${PORT}`);
-});
+  app.listen(PORT, () => {
+    console.log(`PCI Colombo server running on port ${PORT}`);
+  });
+}
+
+export default app;
