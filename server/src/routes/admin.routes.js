@@ -13,6 +13,8 @@ import reportsRouter from "./adminReports.routes.js";
 import settingsRouter from "./adminSettings.routes.js";
 import serviceReportsRouter from "./adminServiceReports.routes.js";
 import invoicesRouter from "./adminInvoices.routes.js";
+import auditLogRouter from "./adminAuditLog.routes.js";
+import chemicalUsageRouter from "./adminChemicalUsage.routes.js";
 
 const router = Router();
 
@@ -29,5 +31,7 @@ router.use("/reports", reportsRouter);                        // /api/admin/repo
 router.use("/settings", settingsRouter);                      // /api/admin/settings
 router.use("/service-reports", serviceReportsRouter);         // /api/admin/service-reports
 router.use("/invoices", invoicesRouter);                      // /api/admin/invoices
+router.use("/audit-log", auditLogRouter);                     // /api/admin/audit-log
+router.use("/chemical-usage", chemicalUsageRouter);           // /api/admin/chemical-usage
 
 export default router;
