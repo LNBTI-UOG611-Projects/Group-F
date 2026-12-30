@@ -8,6 +8,8 @@ import { rateLimit } from "./middleware/rateLimit.js";
 import authRoutes from "./routes/auth.routes.js";
 import feedbackRoutes from "./routes/feedback.routes.js"; // Yasasmi
 import settingsRoutes from "./routes/settings.routes.js"; // Yasasmi
+import { createAuditLog } from "./middleware/auditLog.js";
+import { db } from "./config/firebaseAdmin.js";
 import notificationsRoutes from "./routes/notifications.routes.js"; // Yasasmi (the bell, every role)
 import categoriesRoutes from "./routes/categories.routes.js"; // Yasasmi
 import adminRoutes from "./routes/admin.routes.js"; // Yasasmi
@@ -50,6 +52,9 @@ app.use(
     message: "Too many requests. Please wait a few minutes and try again.",
   })
 );
+
+// Records who changed what (see middleware/auditLog.js). Must come before the routes.
+app.use("/api", createAuditLog(db));
 
 app.get("/", (req, res) => {
   res.status(200).json({

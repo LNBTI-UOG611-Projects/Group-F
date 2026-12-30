@@ -40,6 +40,7 @@ export function createMemoryDb(data) {
   }
 
   return {
+    _data: data, // tests may look inside
     collection: (name) => ({
       ...query(name),
       doc: (id = `auto${++nextId}`) => ({
