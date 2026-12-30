@@ -163,6 +163,28 @@ test("a customer sees only their own invoices; a profile without a customer id s
   assert.equal((await s.getInvoice("insp-0001")).status, "void");
 });
 
+test("after a void the job can be invoiced again (revision 2), and the voided one is kept", async () => {
+  const db = makeDb();
+  const s = createInvoicesService(db, clock);
+  await s.createInvoice("insp-0001", {}, staff);
+  await rejects(s.createInvoice("insp-0001", {}, staff), 409, "already exists");
+  await s.voidInvoice("insp-0001", { reason: "wrong due date" }, staff);
+  assert.ok((await s.listBillable()).some((row) => row.inspectionId === "insp-0001"), "ready to invoice again");
+
+  const again = await s.createInvoice("insp-0001", { dueDate: "2027-02-01" }, staff);
+  assert.equal(again.status, "unpaid");
+  assert.equal(again.dueDate, "2027-02-01");
+  assert.equal(again.invoiceNumber, "INV-20261230-0001-R2");
+  assert.equal(again.voidReason, null);
+  assert.ok(!(await s.listBillable()).some((row) => row.inspectionId === "insp-0001"));
+  const kept = db._data?.invoicesVoided?.["insp-0001-r1"];
+  assert.equal(kept?.status, "void");
+  assert.equal(kept?.voidReason, "wrong due date");
+
+  await rejects(s.createInvoice("insp-0001", {}, staff), 409, "already exists");
+  assert.equal((await s.financeSummary()).invoicedCount, 1, "the voided one is not counted");
+});
+
 test("money summary: invoiced, collected by method, outstanding and overdue", async () => {
   let current = NOW;
   const s = createInvoicesService(makeDb(), () => current);
