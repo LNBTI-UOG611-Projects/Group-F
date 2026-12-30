@@ -3,6 +3,7 @@
 // A date range (from / to, both "YYYY-MM-DD", Sri Lanka time) limits the activity counts.
 // Stock and staff numbers are always "as of now".
 import { createFeedbackService } from "./feedback.service.js";
+import { createInvoicesService } from "./invoices.service.js";
 
 function httpError(status, message) {
   const error = new Error(message);
@@ -35,6 +36,7 @@ function tally(items, pick, keys = []) {
 
 export function createReportsService(db) {
   const feedbackService = createFeedbackService(db);
+  const invoicesService = createInvoicesService(db);
 
   function readRange(from, to) {
     const start = from ? dayStart(from) : null;
@@ -49,7 +51,7 @@ export function createReportsService(db) {
     const { start, end } = readRange(from, to);
     const inRange = (ms) => (start === null || ms >= start) && (end === null || ms < end);
 
-    const [reqSnap, inspSnap, planSnap, leaveSnap, invSnap, custSnap, empSnap, svcSnap, pestSnap, reviews] = await Promise.all([
+    const [reqSnap, inspSnap, planSnap, leaveSnap, invSnap, custSnap, empSnap, svcSnap, pestSnap, reviews, income] = await Promise.all([
       db.collection("serviceRequests").get(),
       db.collection("siteInspections").get(),
       db.collection("treatmentProposals").get(),
@@ -60,6 +62,7 @@ export function createReportsService(db) {
       db.collection("serviceCategories").get(),
       db.collection("pestCategories").get(),
       feedbackService.listAll(),
+      invoicesService.financeSummary({ from, to }), // invoices and payments, same period
     ]);
 
     const rows = (snap) => snap.docs.map((d) => ({ id: d.id, ...d.data() }));
@@ -149,6 +152,7 @@ export function createReportsService(db) {
         bySeverity: tally(inspections.filter((i) => i.status === "completed"), (i) => i.severity, ["low", "medium", "high"]),
       },
       treatments,
+      income,
       leave: { total: leaves.length, byStatus: tally(leaves, (l) => l.status, ["pending", "approved", "rejected"]) },
       inventory,
       workload: Object.values(workload).sort((a, b) => b.completed - a.completed || a.employee.localeCompare(b.employee)),

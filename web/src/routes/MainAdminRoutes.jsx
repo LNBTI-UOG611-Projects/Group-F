@@ -11,6 +11,7 @@ import SafetyDocuments from "../pages/main-admin/SafetyDocuments";
 import Reviews from "../pages/main-admin/Reviews";
 import Reports from "../pages/main-admin/Reports";
 import { ServiceReports, ServiceReportView } from "../pages/main-admin/ServiceReports";
+import { Invoices, InvoiceView } from "../pages/main-admin/Invoices";
 import Settings from "../pages/main-admin/Settings";
 
 // Sidebar menu. "end: true" means the item is active only on that exact address.
@@ -23,6 +24,7 @@ const MENU = [
   { label: "Leave Approvals", to: "/main-admin/leave-requests" },
   { label: "Users", to: "/main-admin/users" },
   { label: "Service Reports", to: "/main-admin/service-reports" },
+  { label: "Invoices", to: "/main-admin/invoices" },
   { label: "Reports", to: "/main-admin/reports" },
   { label: "Settings", to: "/main-admin/settings" },
 ];
@@ -40,6 +42,8 @@ function MainAdminRoutes() {
         <Route path="users" element={<Users />} />
         <Route path="service-reports" element={<ServiceReports />} />
         <Route path="service-reports/:inspectionId" element={<ServiceReportView />} />
+        <Route path="invoices" element={<Invoices />} />
+        <Route path="invoices/:inspectionId" element={<InvoiceView />} />
         <Route path="reports" element={<Reports />} />
         <Route path="settings" element={<Settings />} />
         <Route path="*" element={<Navigate to="/main-admin" replace />} />

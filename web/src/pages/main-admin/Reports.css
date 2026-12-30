@@ -29,6 +29,13 @@
 .rp-table th, .rp-table td { padding: var(--space-2) var(--space-3); text-align: left; border-bottom: 1px solid var(--color-border); }
 .rp-table th { color: var(--color-text-muted, #6b6670); font-weight: 600; font-size: var(--text-xs); }
 
+/* Income card */
+.rp-income { margin: 0; display: grid; gap: var(--space-2); font-size: var(--text-sm); }
+.rp-income > div { display: flex; justify-content: space-between; gap: var(--space-3); }
+.rp-income dt { color: var(--color-text-muted); }
+.rp-income dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rp-income-sub { padding-left: var(--space-4); font-size: var(--text-xs); }
+
 @media print {
   .no-print, .sidebar, .app-header, header, nav { display: none !important; }
   .rp-page { gap: var(--space-3); }

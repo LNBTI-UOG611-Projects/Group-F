@@ -1,5 +1,5 @@
-// A very small in-memory database for tests: just enough of Firestore's reading methods
-// (collection, doc, get, where "==") to test services that only read. Not used by the server.
+// A very small in-memory database for tests: just enough of Firestore (collection, doc, get,
+// where "==", set, update and runTransaction) to test services. Not used by the server.
 export const ts = (iso) => {
   const date = new Date(iso);
   return { toMillis: () => date.getTime(), toDate: () => date };
@@ -26,7 +26,30 @@ export function createMemoryDb(data) {
   return {
     collection: (name) => ({
       ...query(name),
-      doc: (id) => ({ get: async () => snap(id, (data[name] || {})[id]) }),
+      doc: (id) => ({
+        collection: name,
+        id,
+        get: async () => snap(id, (data[name] || {})[id]),
+        set: async (value) => {
+          (data[name] ||= {})[id] = { ...value };
+        },
+        update: async (changes) => {
+          (data[name] ||= {})[id] = { ...(data[name] || {})[id], ...changes };
+        },
+      }),
     }),
+    // Runs the steps in order. Like Firestore: reads first, writes are applied when the steps end.
+    // If a step throws, nothing is written.
+    runTransaction: async (run) => {
+      const writes = [];
+      const tx = {
+        get: (ref) => ref.get(),
+        set: (ref, value) => writes.push(() => ref.set(value)),
+        update: (ref, changes) => writes.push(() => ref.update(changes)),
+      };
+      const result = await run(tx);
+      for (const write of writes) await write();
+      return result;
+    },
   };
 }

@@ -12,6 +12,7 @@ import feedbackRouter from "./adminFeedback.routes.js";
 import reportsRouter from "./adminReports.routes.js";
 import settingsRouter from "./adminSettings.routes.js";
 import serviceReportsRouter from "./adminServiceReports.routes.js";
+import invoicesRouter from "./adminInvoices.routes.js";
 
 const router = Router();
 
@@ -27,5 +28,6 @@ router.use("/feedback", feedbackRouter);                      // /api/admin/feed
 router.use("/reports", reportsRouter);                        // /api/admin/reports
 router.use("/settings", settingsRouter);                      // /api/admin/settings
 router.use("/service-reports", serviceReportsRouter);         // /api/admin/service-reports
+router.use("/invoices", invoicesRouter);                      // /api/admin/invoices
 
 export default router;
