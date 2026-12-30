@@ -83,12 +83,12 @@ function Dashboard() {
       {data && (
         <>
           <div className="grid-cards">
-            <StatCard label="Service requests" value={data.totalRequests} icon="SR" />
-            <StatCard label="Pending requests" value={data.requestsByStatus.pending} icon="P" tone="accent" />
-            <StatCard label="Pending leave" value={data.pendingLeaveRequests} icon="L" tone="secondary" />
-            <StatCard label="Low stock items" value={data.lowStockCount} icon="S" tone="accent" />
-            <StatCard label="Active customers" value={data.activeCustomers} icon="C" />
-            <StatCard label="Active employees" value={data.activeEmployees} icon="E" tone="secondary" />
+            <StatCard label="Service requests" value={data.totalRequests} icon="SR" to="/main-admin/reports" />
+            <StatCard label="Pending requests" value={data.requestsByStatus.pending} icon="P" tone="accent" to="/main-admin/reports" />
+            <StatCard label="Pending leave" value={data.pendingLeaveRequests} icon="L" tone="secondary" to="/main-admin/leave-requests" />
+            <StatCard label="Low stock items" value={data.lowStockCount} icon="S" tone="accent" to="/main-admin/inventory?show=low" />
+            <StatCard label="Active customers" value={data.activeCustomers} icon="C" to="/main-admin/users?role=customer" />
+            <StatCard label="Active employees" value={data.activeEmployees} icon="E" tone="secondary" to="/main-admin/users?role=employee" />
           </div>
 
           <div className="dashboard-panels">
