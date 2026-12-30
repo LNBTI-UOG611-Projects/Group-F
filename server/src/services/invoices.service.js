@@ -45,6 +45,10 @@ export function addDays(text, days) {
   return date.toISOString().slice(0, 10);
 }
 
+// "2027-01-13" -> "13 Jan 2027"
+const longDay = (text) => new Date(`${text}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+const formatLkr = (value) => `LKR ${Number(value).toLocaleString("en-LK", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
 export function invoiceNumber(inspectionId, issueDate) {
   return `INV-${issueDate.replace(/-/g, "")}-${String(inspectionId).slice(-4).toUpperCase()}`;
 }
@@ -59,7 +63,8 @@ export function paymentTotals(total, payments) {
 
 const isOpen = (invoice) => invoice.status === "unpaid" || invoice.status === "partially_paid";
 
-export function createInvoicesService(db, clock = () => new Date()) {
+// notifier (optional): tells the customer about a new invoice and about each payment (see notifications.service.js)
+export function createInvoicesService(db, clock = () => new Date(), notifier = null) {
   const today = () => colomboToday(clock());
   const withOverdue = (invoice) => ({ ...invoice, overdue: isOpen(invoice) && invoice.dueDate < today() });
 
@@ -246,12 +251,16 @@ export function createInvoicesService(db, clock = () => new Date()) {
     const quotationRef = db.collection("quotations").doc(inspectionId);
     const invoiceRef = db.collection("invoices").doc(inspectionId);
 
+    let customerId = null;
+    let total = 0;
     await db.runTransaction(async (tx) => {
       const [quotationDoc, invoiceDoc] = await Promise.all([tx.get(quotationRef), tx.get(invoiceRef)]);
       if (!quotationDoc.exists) throw httpError(404, "There is no quotation for this job");
       const quotation = quotationDoc.data();
       if (quotation.status !== "accepted") throw httpError(409, "The customer has not accepted the quotation yet");
       if (invoiceDoc.exists) throw httpError(409, "An invoice already exists for this job");
+      customerId = quotation.customerId;
+      total = quotation.total;
 
       tx.set(invoiceRef, {
         inspectionId,
@@ -281,6 +290,13 @@ export function createInvoicesService(db, clock = () => new Date()) {
       });
     });
 
+    await notifier?.notifyCustomer(customerId, {
+      type: "invoice_created",
+      title: "New invoice",
+      message: `Your invoice ${invoiceNumber(inspectionId, issueDate)} for ${formatLkr(total)} is ready. It is due on ${longDay(dueDate)}.`,
+      link: `/customer/invoices/${inspectionId}`,
+      email: true,
+    });
     return getInvoice(inspectionId);
   }
 
@@ -299,10 +315,14 @@ export function createInvoicesService(db, clock = () => new Date()) {
     const cleanAmount = roundMoney(amount);
 
     const ref = db.collection("invoices").doc(inspectionId);
+    let customerId = null;
+    let number = "";
     await db.runTransaction(async (tx) => {
       const doc = await tx.get(ref);
       if (!doc.exists) throw httpError(404, "Invoice not found");
       const invoice = doc.data();
+      customerId = invoice.customerId;
+      number = invoice.invoiceNumber;
       if (invoice.status === "void") throw httpError(409, "This invoice was voided");
       if (invoice.status === "paid") throw httpError(409, "This invoice is already fully paid");
       const payments = invoice.payments || [];
@@ -321,7 +341,15 @@ export function createInvoicesService(db, clock = () => new Date()) {
       tx.update(ref, { payments: next, ...paymentTotals(invoice.total, next), updatedAt: FieldValue.serverTimestamp() });
     });
 
-    return getInvoice(inspectionId);
+    const updated = await getInvoice(inspectionId);
+    await notifier?.notifyCustomer(customerId, {
+      type: "payment_received",
+      title: "Payment received",
+      message: `We received ${formatLkr(cleanAmount)} for invoice ${number}. ${updated.balance > 0 ? `Balance to pay: ${formatLkr(updated.balance)}.` : "It is now fully paid. Thank you!"}`,
+      link: `/customer/invoices/${inspectionId}`,
+      email: true,
+    });
+    return updated;
   }
 
   async function voidInvoice(inspectionId, input = {}, user = {}) {

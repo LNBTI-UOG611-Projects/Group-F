@@ -8,6 +8,7 @@ import { Router } from "express";
 import { db } from "../config/firebaseAdmin.js";
 import { verifyToken, authorizeRoles } from "../middleware/auth.js";
 import { createAdminService } from "../services/admin.service.js";
+import { notifier } from "../services/notifier.js";
 
 const router = Router();
 const admin = createAdminService(db);
@@ -39,6 +40,13 @@ router.get("/", async (req, res) => {
 router.patch("/:id", async (req, res) => {
   try {
     const data = await admin.reviewLeaveRequest(req.params.id, req.body, req.user.uid);
+    // Tell the employee (never blocks or breaks the approval if it fails)
+    await notifier.notifyEmployee(data.employeeId, {
+      type: `leave_${data.status}`,
+      title: data.status === "approved" ? "Leave approved" : "Leave not approved",
+      message: data.status === "approved" ? "Your leave request was approved." : "Your leave request was not approved. Please contact the office if you have questions.",
+      link: "/employee/leave-requests",
+    });
     res.status(200).json({ success: true, message: `Leave request ${data.status}`, data });
   } catch (error) {
     sendError(res, error, "review");

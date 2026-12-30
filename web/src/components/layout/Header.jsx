@@ -1,6 +1,7 @@
 import { useAuth } from "../../context/AuthContext";
 import { ROLE_LABELS } from "../../config/roles";
 import Button from "../common/Button";
+import NotificationBell from "./NotificationBell";
 import "./layout.css";
 
 // "admin@example.test" -> "AD" (shown in the avatar circle)
@@ -27,6 +28,7 @@ function Header({ title, onMenuClick }) {
 
       {user && (
         <div className="header-user">
+          <NotificationBell />
           <div className="header-avatar" aria-hidden="true">{initials(user.email)}</div>
           <div className="header-user-text">
             <p className="header-user-name">{user.email}</p>
