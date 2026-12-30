@@ -13,9 +13,10 @@ import { Router } from "express";
 import { db } from "../config/firebaseAdmin.js";
 import { verifyToken, authorizeRoles } from "../middleware/auth.js";
 import { createInvoicesService } from "../services/invoices.service.js";
+import { notifier } from "../services/notifier.js";
 
 const router = Router();
-const invoices = createInvoicesService(db);
+const invoices = createInvoicesService(db, undefined, notifier);
 
 router.use(verifyToken, authorizeRoles("main_admin"));
 

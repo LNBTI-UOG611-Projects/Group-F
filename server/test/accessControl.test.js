@@ -45,6 +45,9 @@ const OTHER_ROUTES = {
   "GET /api/feedback/mine": ["customer"],
   "POST /api/feedback": ["customer"],
   "GET /api/settings/public": "public",
+  "GET /api/notifications": "signed-in",
+  "PATCH /api/notifications/read-all": "signed-in",
+  "PATCH /api/notifications/:id/read": "signed-in",
 };
 
 // ---- Read the route files (no guessing: the same files the server runs) ----

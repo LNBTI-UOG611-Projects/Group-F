@@ -1,11 +1,27 @@
 // A very small in-memory database for tests: just enough of Firestore (collection, doc, get,
 // where "==", set, update and runTransaction) to test services. Not used by the server.
+import { FieldValue, Timestamp } from "firebase-admin/firestore";
+
 export const ts = (iso) => {
   const date = new Date(iso);
   return { toMillis: () => date.getTime(), toDate: () => date };
 };
 
 export function createMemoryDb(data) {
+  // FieldValue.serverTimestamp() becomes a time that goes up by one second at each save,
+  // so "newest first" can be tested. A Firestore Timestamp is kept as it is.
+  let tick = 0;
+  const serverTime = FieldValue.serverTimestamp();
+  const fix = (value) =>
+    Object.fromEntries(
+      Object.entries(value).map(([key, item]) => [
+        key,
+        item && typeof item === "object" && !(item instanceof Timestamp) && typeof item.isEqual === "function" && item.isEqual(serverTime)
+          ? ts(new Date(1_800_000_000_000 + ++tick * 1000).toISOString())
+          : item,
+      ])
+    );
+  let nextId = 0;
   const snap = (id, value) => ({ id, exists: value !== undefined, data: () => value });
 
   function query(name, filters = []) {
@@ -26,15 +42,15 @@ export function createMemoryDb(data) {
   return {
     collection: (name) => ({
       ...query(name),
-      doc: (id) => ({
+      doc: (id = `auto${++nextId}`) => ({
         collection: name,
         id,
         get: async () => snap(id, (data[name] || {})[id]),
         set: async (value) => {
-          (data[name] ||= {})[id] = { ...value };
+          (data[name] ||= {})[id] = fix(value);
         },
         update: async (changes) => {
-          (data[name] ||= {})[id] = { ...(data[name] || {})[id], ...changes };
+          (data[name] ||= {})[id] = { ...(data[name] || {})[id], ...fix(changes) };
         },
       }),
     }),
