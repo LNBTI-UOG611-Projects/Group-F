@@ -134,6 +134,9 @@ function Register() {
           Already have an account? <Link to="/login">Sign in</Link>
         </p>
       )}
+      <p className="register-consent">
+        By creating an account you agree to our <Link to="/privacy" target="_blank" rel="noreferrer">Privacy Policy</Link>.
+      </p>
       <p className="register-note">
         Sign-up is for customers. Staff accounts are created by PCI Colombo.
       </p>

@@ -1,5 +1,6 @@
-import { NavLink } from "react-router-dom";
+import { Link, NavLink } from "react-router-dom";
 import "./layout.css";
+import "./ConsentGate.css";
 
 // Burgundy menu on the left. Each role passes its own menu items:
 //   menu = [{ label: "Dashboard", to: "/main-admin", end: true }, ...]
@@ -35,6 +36,7 @@ function Sidebar({ menu, roleLabel, open, onClose }) {
         <div className="sidebar-help">
           <p>Need help?</p>
           <p>Contact support</p>
+          <p className="sidebar-privacy"><Link to="/my-privacy" onClick={onClose}>My privacy</Link></p>
         </div>
       </aside>
     </>

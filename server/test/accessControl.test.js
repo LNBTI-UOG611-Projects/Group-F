@@ -48,6 +48,11 @@ const OTHER_ROUTES = {
   "GET /api/notifications": "signed-in",
   "PATCH /api/notifications/read-all": "signed-in",
   "PATCH /api/notifications/:id/read": "signed-in",
+  "GET /api/privacy/consent": "signed-in",
+  "PUT /api/privacy/consent": "signed-in",
+  "GET /api/privacy/my-data": "signed-in",
+  "GET /api/privacy/requests": "signed-in",
+  "POST /api/privacy/requests": "signed-in",
 };
 
 // ---- Read the route files (no guessing: the same files the server runs) ----

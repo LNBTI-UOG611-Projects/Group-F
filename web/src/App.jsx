@@ -3,6 +3,8 @@ import "./styles/global.css"; // colours, fonts and responsive helpers for every
 import Login from "./pages/auth/Login";
 import Register from "./pages/auth/Register";
 import HomePage from "./pages/public/HomePage";
+import PrivacyPolicy from "./pages/public/PrivacyPolicy";
+import MyPrivacy from "./pages/common/MyPrivacy";
 import ProtectedRoute from "./components/ProtectedRoute";
 import FeedbackProvider from "./components/common/FeedbackProvider";
 import MainAdminRoutes from "./routes/MainAdminRoutes";
@@ -21,6 +23,16 @@ function App() {
         <Route path="/" element={<HomePage />} />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
+        {/* The privacy policy is public; "My privacy" is for every signed-in role */}
+        <Route path="/privacy" element={<PrivacyPolicy />} />
+        <Route
+          path="/my-privacy"
+          element={
+            <ProtectedRoute allowedRoles={["main_admin", "sub_admin", "customer", "employee"]}>
+              <MyPrivacy />
+            </ProtectedRoute>
+          }
+        />
 
         <Route
           path="/main-admin/*"

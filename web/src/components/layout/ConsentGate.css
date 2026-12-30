@@ -1,0 +1,10 @@
+/* The privacy question for new customers. Uses the shared dialog look (common.css). */
+.consent-dialog { max-width: 460px; }
+.consent-link { margin: var(--space-3) 0 0; font-size: var(--text-sm); }
+.consent-link a { color: var(--color-primary); font-weight: 600; }
+.consent-link a:focus-visible { outline: 3px solid var(--color-secondary); outline-offset: 2px; }
+
+/* "My privacy" link at the bottom of the sidebar (white on burgundy, like the help text) */
+.sidebar-privacy { margin-top: var(--space-2); }
+.sidebar-privacy a { color: var(--color-on-primary); font-weight: 600; text-decoration: underline; }
+.sidebar-privacy a:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 2px; }
