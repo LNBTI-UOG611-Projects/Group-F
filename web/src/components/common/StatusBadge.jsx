@@ -15,6 +15,12 @@ const TONES = {
   cancelled: "danger",
   rejected: "danger",
   archived: "neutral",
+  // invoices
+  paid: "success",
+  partially_paid: "info",
+  unpaid: "warning",
+  overdue: "danger",
+  void: "neutral",
 };
 
 // "inspection_scheduled" -> "Inspection scheduled"

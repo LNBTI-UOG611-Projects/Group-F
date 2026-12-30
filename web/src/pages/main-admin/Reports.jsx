@@ -13,6 +13,7 @@ import LoadingSpinner from "../../components/common/LoadingSpinner";
 import EmptyState from "../../components/common/EmptyState";
 import ErrorMessage from "../../components/common/ErrorMessage";
 import { useToast } from "../../components/common/feedback";
+import { METHOD_LABEL, formatMoney } from "../../components/common/invoiceFormat";
 import "./Reports.css";
 
 // "2026-12-31" for an <input type="date">, in the browser's local day
@@ -58,6 +59,8 @@ function toCsvRows(r) {
   section("Inspections", [["Total", r.inspections.total], ...Object.entries(r.inspections.byStatus).map(([k, v]) => [label(k), v])]);
   section("Severity found (completed inspections)", Object.entries(r.inspections.bySeverity).map(([k, v]) => [label(k), v]));
   section("Treatment plans", [["Plans sent", r.treatments.plansSent], ["Accepted", r.treatments.accepted], ["Declined", r.treatments.declined], ["Waiting for customer", r.treatments.waitingForCustomer], ["Treatments completed", r.treatments.completed]]);
+  section("Income (LKR)", [["Invoiced", r.income.invoiced], ["Invoices issued", r.income.invoicedCount], ["Money received", r.income.collected], ["Waiting to be paid now", r.income.outstanding], ["Overdue now", r.income.overdue]]);
+  section("Money received by method (LKR)", Object.entries(r.income.collectedByMethod).map(([k, v]) => [METHOD_LABEL[k] || k, v]));
   section("Leave requests", [["Total", r.leave.total], ...Object.entries(r.leave.byStatus).map(([k, v]) => [label(k), v])]);
   section("Staff workload (inspections)", [["Employee", "Assigned", "Completed"], ...r.workload.map((w) => [w.employee, w.assigned, w.completed])]);
   section("Customer reviews", [["Total", r.reviews.total], ["Published", r.reviews.published], ["Waiting", r.reviews.waiting], ["Hidden", r.reviews.hidden], ["Average rating", r.reviews.averageRating ?? "-"]]);
@@ -183,6 +186,18 @@ function Reports() {
               title="Treatment plans"
               rows={[["Plans sent", report.treatments.plansSent], ["Accepted", report.treatments.accepted], ["Declined", report.treatments.declined], ["Waiting for customer", report.treatments.waitingForCustomer], ["Completed", report.treatments.completed]]}
             />
+            <Card className="rp-card">
+              <h3 className="rp-title">Income</h3>
+              <dl className="rp-income">
+                <div><dt>Invoiced ({report.income.invoicedCount})</dt><dd>{formatMoney(report.income.invoiced)}</dd></div>
+                <div><dt>Money received</dt><dd>{formatMoney(report.income.collected)}</dd></div>
+                {Object.entries(report.income.collectedByMethod).filter(([, v]) => v > 0).map(([k, v]) => (
+                  <div key={k} className="rp-income-sub"><dt>{METHOD_LABEL[k] || k}</dt><dd>{formatMoney(v)}</dd></div>
+                ))}
+                <div><dt>Waiting to be paid now ({report.income.outstandingCount})</dt><dd>{formatMoney(report.income.outstanding)}</dd></div>
+                <div><dt>Overdue now ({report.income.overdueCount})</dt><dd>{formatMoney(report.income.overdue)}</dd></div>
+              </dl>
+            </Card>
             <CountTable title="Leave requests" rows={Object.entries(report.leave.byStatus).map(([k, v]) => [label(k), v])} />
             <CountTable
               title="Customer reviews"
