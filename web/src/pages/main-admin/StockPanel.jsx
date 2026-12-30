@@ -129,7 +129,7 @@ function StockPanel({ item, onClose, onStockChange }) {
       {loading ? (
         <LoadingSpinner text="Loading history..." />
       ) : movements.length === 0 ? (
-        !error && <p className="text-muted">No stock movements yet.</p>
+        !error && <p className="text-muted">No stock movements yet. Stock added or used for this item will be listed here.</p>
       ) : (
         <ul className="stock-history">
           {movements.map((m) => (

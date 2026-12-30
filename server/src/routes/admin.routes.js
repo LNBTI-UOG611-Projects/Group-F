@@ -8,6 +8,10 @@ import dashboardRouter from "./adminDashboard.routes.js";
 import leaveRequestsRouter from "./adminLeave.routes.js";
 import usersRouter from "./adminUsers.routes.js";
 import documentsRouter from "./adminDocuments.routes.js";
+import feedbackRouter from "./adminFeedback.routes.js";
+import reportsRouter from "./adminReports.routes.js";
+import settingsRouter from "./adminSettings.routes.js";
+import serviceReportsRouter from "./adminServiceReports.routes.js";
 
 const router = Router();
 
@@ -19,5 +23,9 @@ router.use("/dashboard", dashboardRouter);                    // /api/admin/dash
 router.use("/leave-requests", leaveRequestsRouter);           // /api/admin/leave-requests
 router.use("/users", usersRouter);                            // /api/admin/users
 router.use("/compliance-documents", documentsRouter);         // /api/admin/compliance-documents
+router.use("/feedback", feedbackRouter);                      // /api/admin/feedback
+router.use("/reports", reportsRouter);                        // /api/admin/reports
+router.use("/settings", settingsRouter);                      // /api/admin/settings
+router.use("/service-reports", serviceReportsRouter);         // /api/admin/service-reports
 
 export default router;

@@ -4,6 +4,7 @@
 // authority documents that are verified, not expired and marked "Customers may see".
 import { useEffect, useState } from "react";
 import { api } from "../../services/api";
+import "./HomeChemicals.css";
 
 const TYPE_LABELS = {
   chemical_registration: "Registration",

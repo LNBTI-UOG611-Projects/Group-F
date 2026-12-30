@@ -1,11 +1,13 @@
 import { Router } from "express";
 import {
   verifyToken,
+  verifyTokenFirstStep,
   authorizeRoles,
 } from "../middleware/auth.js";
 import { registerCustomer } from "../services/register.service.js";
 import { rateLimit } from "../middleware/rateLimit.js";
 import { googleSignIn } from "../services/googleSignIn.service.js";
+import { sendTwoFactorCode, verifyTwoFactorCode } from "../services/twoFactor.service.js";
 
 const router = Router();
 
@@ -72,13 +74,60 @@ router.post("/google", googleLimit, async (req, res) => {
   }
 });
 
-// Available to any active authenticated user
-router.get("/me", verifyToken, (req, res) => {
+// Available to any active authenticated user.
+// Staff who have not entered their emailed code yet can still call this one, so the
+// website can tell who they are and show the code screen: twoFactor.verified is false.
+router.get("/me", verifyTokenFirstStep, (req, res) => {
+  const { twoFactorRequired, twoFactorVerified, authTime, ...profile } = req.user;
   res.status(200).json({
     success: true,
     message: "Authentication successful",
-    data: req.user,
+    data: {
+      ...profile,
+      twoFactor: { required: twoFactorRequired, verified: twoFactorVerified },
+    },
   });
+});
+
+// ---- 2-step sign-in for staff (emailed code) ----
+// Header: Authorization: Bearer <Firebase ID token>  (the person has signed in with their password)
+// POST /api/auth/2fa/send    {}            emails a new 6-digit code
+// POST /api/auth/2fa/verify  { code }      checks it; afterwards every staff route works
+const twoFactorSendLimit = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 20,
+  message: "Too many code requests. Please wait 15 minutes and try again.",
+});
+const twoFactorVerifyLimit = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 60,
+  message: "Too many attempts. Please wait 15 minutes and try again.",
+});
+
+function twoFactorFailed(res, error, fallbackMessage) {
+  if (error.status) {
+    return res.status(error.status).json({ success: false, message: error.message, data: null });
+  }
+  console.error("Two-step sign-in error:", error);
+  return res.status(500).json({ success: false, message: fallbackMessage, data: null });
+}
+
+router.post("/2fa/send", twoFactorSendLimit, verifyTokenFirstStep, async (req, res) => {
+  try {
+    const data = await sendTwoFactorCode(req.user);
+    res.status(200).json({ success: true, message: "We have emailed you a code", data });
+  } catch (error) {
+    twoFactorFailed(res, error, "Could not send the code. Please try again.");
+  }
+});
+
+router.post("/2fa/verify", twoFactorVerifyLimit, verifyTokenFirstStep, async (req, res) => {
+  try {
+    const data = await verifyTwoFactorCode({ ...req.user, code: req.body?.code });
+    res.status(200).json({ success: true, message: "Signed in", data });
+  } catch (error) {
+    twoFactorFailed(res, error, "Could not check the code. Please try again.");
+  }
 });
 
 // Available only to Sub Admin users

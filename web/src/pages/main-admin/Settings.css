@@ -1,0 +1,13 @@
+/* Styles for the Settings page only. Colours come from the official tokens in variables.css. */
+.st-page { display: grid; gap: var(--space-4); max-width: 760px; }
+.st-note { margin: 0 0 var(--space-3); font-size: var(--text-sm); max-width: 70ch; }
+.st-sub { margin: var(--space-5, 1.5rem) 0 var(--space-2); font-size: 1rem; }
+.st-list { margin: 0; display: grid; gap: var(--space-3); }
+.st-list div { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: var(--space-3); font-size: var(--text-sm); }
+.st-list dt { color: var(--color-text-muted, #6b6670); font-weight: 600; }
+.st-list dd { margin: 0; overflow-wrap: anywhere; }
+.st-form { display: grid; gap: var(--space-4); }
+.st-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+@media (max-width: 520px) {
+  .st-list div { grid-template-columns: 1fr; gap: var(--space-1); }
+}

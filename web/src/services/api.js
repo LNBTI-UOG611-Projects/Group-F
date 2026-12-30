@@ -38,6 +38,12 @@ export async function apiRequest(path, { method = "GET", body } = {}) {
       result?.message || `Request failed (${response.status})`
     );
     error.status = response.status; // e.g. 401, 403, 404
+    if (result?.code) error.code = result.code; // e.g. "TWO_FACTOR_REQUIRED"
+    // A staff member's emailed code ran out while they were working: tell AuthContext,
+    // which shows the code screen again (see AuthContext)
+    if (result?.code === "TWO_FACTOR_REQUIRED") {
+      window.dispatchEvent(new Event("two-factor-required"));
+    }
     throw error;
   }
 

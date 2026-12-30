@@ -153,7 +153,7 @@ function Users() {
       {loading ? (
         <LoadingSpinner />
       ) : shown.length === 0 ? (
-        !error && <EmptyState message="No users in this group yet." />
+        !error && <EmptyState message="No users in this group yet. Customers appear here after they sign up. Use Add staff to create a Sub Admin or employee account." />
       ) : (
         <div className="table-wrap">
           <table className="users-table">
