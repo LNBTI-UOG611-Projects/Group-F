@@ -1,0 +1,55 @@
+/* Styles for the Treatment Plans page only. */
+
+.tp-intro { margin-top: 0; font-size: var(--text-sm); max-width: 70ch; }
+.tp-alert {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-warning-bg);
+  color: var(--color-warning);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.tp-list { display: grid; gap: var(--space-5); margin: 0; padding: 0; list-style: none; }
+.tp-plan { padding: var(--space-4); border: 1px solid var(--color-border); border-radius: var(--radius-md); }
+.tp-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: var(--space-2); }
+.tp-title { margin: 0; font-size: var(--text-md); color: var(--color-primary); }
+.tp-meta { margin: var(--space-1) 0 0; font-size: var(--text-xs); }
+
+.tp-warnings {
+  margin: var(--space-3) 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-danger-bg);
+  color: var(--color-danger);
+  font-size: var(--text-sm);
+}
+.tp-warnings ul { margin: var(--space-1) 0 0; padding-left: var(--space-5); }
+
+.tp-stayout {
+  margin: var(--space-3) 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-primary-light);
+  font-size: var(--text-sm);
+}
+
+.tp-subtitle { margin: var(--space-4) 0 var(--space-2); font-size: var(--text-sm); }
+.tp-chemicals { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
+.tp-chemicals > li { padding: var(--space-3); border-radius: var(--radius-md); background: var(--color-background); }
+.tp-chem-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.tp-small { margin: var(--space-1) 0 0; font-size: var(--text-xs); }
+.tp-details { display: grid; grid-template-columns: minmax(120px, max-content) 1fr; gap: var(--space-1) var(--space-3); margin: var(--space-2) 0 0; font-size: var(--text-sm); }
+.tp-details dt { color: var(--color-text-muted); font-weight: 600; }
+.tp-details dd { margin: 0; }
+.tp-summary { margin: 0; font-size: var(--text-sm); white-space: pre-line; }
+
+.tp-answer { margin-top: var(--space-4); padding-top: var(--space-4); border-top: 1px solid var(--color-border); }
+.tp-check { display: flex; align-items: flex-start; gap: var(--space-2); font-size: var(--text-sm); cursor: pointer; }
+.tp-check input { width: 18px; height: 18px; min-height: 0; margin-top: 1px; flex-shrink: 0; accent-color: var(--color-primary); }
+.tp-buttons { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-3); }
+
+@media (max-width: 639px) {
+  .tp-details { grid-template-columns: 1fr; }
+  .tp-details dd { margin-bottom: var(--space-2); }
+}
