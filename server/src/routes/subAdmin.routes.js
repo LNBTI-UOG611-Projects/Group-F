@@ -5,10 +5,14 @@ import { db } from "../config/firebaseAdmin.js";
 import { verifyToken, authorizeRoles } from "../middleware/auth.js";
 import { createSubAdminService } from "../services/subAdmin.service.js";
 import { createQuotationsService } from "../services/quotations.service.js";
+import { createInvoicesService } from "../services/invoices.service.js";
+import { notifier } from "../services/notifier.js";
 
 const router = Router();
 const subAdmin = createSubAdminService(db);
 const quotations = createQuotationsService(db);
+// The notifier tells the customer about a new invoice and about each payment
+const invoices = createInvoicesService(db, undefined, notifier);
 
 // Every route below needs a valid login AND the sub_admin role
 router.use(verifyToken, authorizeRoles("sub_admin"));
@@ -179,6 +183,68 @@ router.post("/inspections/:id/quotation", async (req, res) => {
     success: true,
     message: quotation.version === 1 ? "Quotation sent to the customer" : "Quotation updated",
     data: quotation,
+  });
+});
+
+// ---------- Invoices and payments (claude/invoices-payments.md) ----------
+// The Sub Admin can list, view, create and record payments.
+// Only the Main Admin can void an invoice, so there is no void route here.
+
+// GET /api/sub-admin/invoices/billable   (accepted quotations with no invoice yet)
+// This fixed path comes before "/invoices/:inspectionId", or "billable" would be read as an id.
+router.get("/invoices/billable", async (req, res) => {
+  const jobs = await invoices.listBillable();
+
+  res.status(200).json({
+    success: true,
+    message: "Billable jobs retrieved",
+    data: jobs,
+  });
+});
+
+// GET /api/sub-admin/invoices   (optional ?status=unpaid|partially_paid|overdue|paid|void)
+router.get("/invoices", async (req, res) => {
+  const list = await invoices.listInvoices({}, { status: req.query.status });
+
+  res.status(200).json({
+    success: true,
+    message: "Invoices retrieved",
+    data: list,
+  });
+});
+
+// GET /api/sub-admin/invoices/:inspectionId   (one full invoice)
+router.get("/invoices/:inspectionId", async (req, res) => {
+  const invoice = await invoices.getInvoice(req.params.inspectionId, {});
+
+  res.status(200).json({
+    success: true,
+    message: "Invoice retrieved",
+    data: invoice,
+  });
+});
+
+// POST /api/sub-admin/invoices/:inspectionId   (copies the accepted quotation)
+// Body: { "dueDate": "2027-01-31", "notes": "" } (both optional)
+router.post("/invoices/:inspectionId", async (req, res) => {
+  const invoice = await invoices.createInvoice(req.params.inspectionId, req.body || {}, req.user);
+
+  res.status(201).json({
+    success: true,
+    message: "Invoice created",
+    data: invoice,
+  });
+});
+
+// POST /api/sub-admin/invoices/:inspectionId/payments
+// Body: { "amount": 5000, "method": "cash", "paidOn": "2027-01-02", "reference": "" }
+router.post("/invoices/:inspectionId/payments", async (req, res) => {
+  const invoice = await invoices.recordPayment(req.params.inspectionId, req.body || {}, req.user);
+
+  res.status(201).json({
+    success: true,
+    message: "Payment recorded",
+    data: invoice,
   });
 });
 
