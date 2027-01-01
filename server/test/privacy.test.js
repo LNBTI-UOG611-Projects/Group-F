@@ -27,7 +27,11 @@ function makeDb() {
       uEmp: { email: "kasun@example.test", displayName: "Kasun", role: "employee", employeeId: "e1", status: "active" },
       uAdmin: { email: "admin@example.test", role: "main_admin", status: "active" },
     },
-    customers: { c1: { userUid: "uCust", displayName: "Nimal Perera", contactNumber: "0771234567", status: "active" } },
+    customers: { c1: { userUid: "uCust", displayName: "Nimal Perera", contactNumber: "0771234567", status: "active", customerType: "organization", organizationName: "Lanka Foods", contactPerson: "Mr Fernando", alternateNumber: "0112345678", preferredContactMethod: "whatsapp" } },
+    treatmentConsents: {
+      tc1: { customerId: "c1", proposalId: "in1", proposalVersion: 2, decision: "accepted", decidedByUid: "uCust", decidedAt: ts("2026-12-05T00:00:00Z") },
+      tc2: { customerId: "c2", proposalId: "in9", decision: "declined", decidedByUid: "uCust2" },
+    },
     employees: { e1: { userUid: "uEmp", fullName: "Kasun Silva", employeeCode: "E-001", status: "active" } },
     serviceLocations: {
       l1: { customerId: "c1", name: "Home", addressLine1: "12 Main Road", city: "Colombo", createdByUid: "uCust" },
@@ -83,11 +87,20 @@ test("my data: a customer gets only their own records, with no staff ids, no pho
   assert.equal(data.account.email, "nimal@example.test");
   assert.equal(data.account.createdAt, "2026-12-01T00:00:00.000Z");
   assert.equal(data.customer.contactNumber, "0771234567");
+  // the newer profile fields are in the download too
+  assert.equal(data.customer.customerType, "organization");
+  assert.equal(data.customer.organizationName, "Lanka Foods");
+  assert.equal(data.customer.contactPerson, "Mr Fernando");
+  assert.equal(data.customer.alternateNumber, "0112345678");
+  assert.equal(data.customer.preferredContactMethod, "whatsapp");
+  // my own treatment answers are there (without the account id), other customers' are not
+  assert.deepEqual(data.treatmentConsents.map((row) => row.decision), ["accepted"]);
+  assert.equal(data.treatmentConsents[0].decidedAt, "2026-12-05T00:00:00.000Z");
   assert.deepEqual(data.serviceLocations.map((row) => row.name), ["Home"]);
   assert.deepEqual(data.serviceRequests.map((row) => row.description), ["Cockroaches"]);
   assert.deepEqual(data.invoices.map((row) => row.invoiceNumber), ["INV-1"]);
   const text = JSON.stringify(data);
-  for (const secret of ["uStaff", "uSub", "createdByUid", "assignedByUid", "recordedByUid", "Secret Lane", "Someone else", "AAAABASE64", "INV-2"]) {
+  for (const secret of ["uStaff", "uSub", "createdByUid", "assignedByUid", "recordedByUid", "decidedByUid", "in9", "Secret Lane", "Someone else", "AAAABASE64", "INV-2"]) {
     assert.ok(!text.includes(secret), `must not contain ${secret}`);
   }
   assert.ok(data.note.includes("Photos"));
