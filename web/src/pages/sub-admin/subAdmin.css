@@ -258,3 +258,10 @@
 @media (max-width: 480px) {
   .sa-stack .card .sa-details { grid-template-columns: max-content 1fr; }
 }
+
+/* ---------- Invoices (InvoicePage.jsx) ---------- */
+.sa-pay-title {
+  margin: 0 0 var(--space-3);
+  color: var(--color-primary);
+  font-size: var(--text-md);
+}

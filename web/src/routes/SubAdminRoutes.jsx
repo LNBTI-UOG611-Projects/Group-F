@@ -7,6 +7,8 @@ import RequestDetailPage from "../pages/sub-admin/RequestDetailPage";
 import InspectionsPage from "../pages/sub-admin/InspectionsPage";
 import DashboardPage from "../pages/sub-admin/DashboardPage";
 import QuotationsPage from "../pages/sub-admin/QuotationsPage";
+import InvoicesPage from "../pages/sub-admin/InvoicesPage";
+import InvoicePage from "../pages/sub-admin/InvoicePage";
 
 // Sidebar menu. "end: true" means the item is active only on that exact address.
 const MENU = [
@@ -14,6 +16,7 @@ const MENU = [
   { label: "Service Requests", to: "/sub-admin/service-requests" },
   { label: "Inspections", to: "/sub-admin/inspections" },
   { label: "Quotations", to: "/sub-admin/quotations" },
+  { label: "Invoices", to: "/sub-admin/invoices" },
 ];
 
 function SubAdminRoutes() {
@@ -25,6 +28,8 @@ function SubAdminRoutes() {
         <Route path="service-requests/:id" element={<RequestDetailPage />} />
         <Route path="inspections" element={<InspectionsPage />} />
         <Route path="quotations" element={<QuotationsPage />} />
+        <Route path="invoices" element={<InvoicesPage />} />
+        <Route path="invoices/:inspectionId" element={<InvoicePage />} />
         <Route path="*" element={<Navigate to="/sub-admin" replace />} />
       </Route>
     </Routes>
