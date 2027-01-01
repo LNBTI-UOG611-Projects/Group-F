@@ -8,6 +8,7 @@ import ServiceLocations from "../pages/customer/ServiceLocations";
 import ServiceRequests from "../pages/customer/ServiceRequests";
 import ApprovedChemicals from "../pages/customer/ApprovedChemicals";
 import TreatmentPlans from "../pages/customer/TreatmentPlans";
+import ServiceReviews from "../pages/customer/ServiceReviews";
 
 // Sidebar menu. "end: true" means the item is active only on that exact address.
 const MENU = [
@@ -15,6 +16,7 @@ const MENU = [
   { label: "My Locations", to: "/customer/locations" },
   { label: "Service Requests", to: "/customer/service-requests" },
   { label: "Treatment Plans", to: "/customer/treatment-plans" },
+  { label: "Rate Our Service", to: "/customer/reviews" },
   { label: "My Profile", to: "/customer/profile" },
   { label: "Approved Chemicals", to: "/customer/approved-chemicals" },
 ];
@@ -29,6 +31,7 @@ function CustomerRoutes() {
         <Route path="profile" element={<CustomerProfile />} />
         <Route path="approved-chemicals" element={<ApprovedChemicals />} />
         <Route path="treatment-plans" element={<TreatmentPlans />} />
+        <Route path="reviews" element={<ServiceReviews />} />
         <Route path="*" element={<Navigate to="/customer" replace />} />
       </Route>
     </Routes>
