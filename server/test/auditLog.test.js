@@ -9,6 +9,9 @@ test("plain-words descriptions for important and ordinary actions", () => {
   assert.equal(describeAction("POST", "/api/admin/invoices/:inspectionId"), "Created an invoice");
   assert.equal(describeAction("POST", "/api/admin/invoices/:inspectionId/payments"), "Recorded a payment");
   assert.equal(describeAction("PATCH", "/api/admin/invoices/:inspectionId/void"), "Voided an invoice");
+  // the Sub Admin's invoices are described the same way (not "Added to invoices")
+  assert.equal(describeAction("POST", "/api/sub-admin/invoices/:inspectionId"), "Created an invoice");
+  assert.equal(describeAction("POST", "/api/sub-admin/invoices/:inspectionId/payments"), "Recorded a payment");
   assert.equal(describeAction("PATCH", "/api/admin/leave-requests/:id"), "Decided a leave request");
   assert.equal(describeAction("POST", "/api/auth/2fa/verify"), "Signed in with the two-step code");
   assert.equal(describeAction("PATCH", "/api/admin/inventory/:id"), "Changed inventory");
