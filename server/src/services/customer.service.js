@@ -453,25 +453,45 @@ export async function createRequest(customerId, body = {}) {
 
 // Edit my request (only while it is still "pending")
 export async function updateRequest(customerId, requestId, body = {}) {
+  // First check: gives the clear "locked" message before we look at the form fields
   const doc = await getOwnDoc(REQUESTS, requestId, customerId, "Service request not found");
   checkStillPending(doc.data());
-
   const fields = await checkRequestFields(customerId, body);
-  await doc.ref.update({ ...fields, updatedAt: FieldValue.serverTimestamp() });
+
+  // Check again and save in ONE transaction: if the Sub Admin schedules an inspection
+  // at the same moment, Firestore runs this again with the new status and we refuse.
+  await db.runTransaction(async (transaction) => {
+    const latest = await transaction.get(doc.ref);
+    if (!latest.exists || latest.data().customerId !== customerId) {
+      throw httpError(404, "Service request not found");
+    }
+    checkStillPending(latest.data());
+    transaction.update(doc.ref, { ...fields, updatedAt: FieldValue.serverTimestamp() });
+  });
   return toJson(await doc.ref.get());
 }
 
 // A customer can only cancel a request that is still "pending".
+// Read, check and save happen in ONE transaction, so a cancel can never slip in at the
+// same moment the Sub Admin schedules an inspection (Firestore retries with the new status).
 export async function cancelRequest(customerId, requestId) {
-  const doc = await getOwnDoc(REQUESTS, requestId, customerId, "Service request not found");
+  if (typeof requestId !== "string" || !requestId || requestId.includes("/")) {
+    throw httpError(404, "Service request not found");
+  }
+  const ref = db.collection(REQUESTS).doc(requestId);
 
-  checkStillPending(doc.data());
-
-  await doc.ref.update({
-    status: "cancelled",
-    updatedAt: FieldValue.serverTimestamp(),
+  await db.runTransaction(async (transaction) => {
+    const doc = await transaction.get(ref);
+    if (!doc.exists || doc.data().customerId !== customerId) {
+      throw httpError(404, "Service request not found");
+    }
+    checkStillPending(doc.data());
+    transaction.update(ref, {
+      status: "cancelled",
+      updatedAt: FieldValue.serverTimestamp(),
+    });
   });
-  return toJson(await doc.ref.get());
+  return toJson(await ref.get());
 }
 
 // ---------- Photos of the pest problem (optional, up to 3 per request) ----------
