@@ -407,7 +407,7 @@ function HomePage() {
         <div className="home-wrap home-footer-inner">
           <p>© {new Date().getFullYear()} {COMPANY.name}. Pest control professionals, protecting your property and health.</p>
           <p>
-            <Link to="/login">Staff sign in</Link>
+            <Link to="/privacy">Privacy policy</Link> · <Link to="/login">Staff sign in</Link>
           </p>
         </div>
       </footer>

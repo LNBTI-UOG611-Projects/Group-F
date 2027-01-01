@@ -23,6 +23,9 @@ const EXACT = [
   ["POST", /^\/api\/admin\/invoices\/:[^/]+\/payments$/, "Recorded a payment"],
   ["PATCH", /^\/api\/admin\/invoices\/:[^/]+\/void$/, "Voided an invoice"],
   ["PATCH", /^\/api\/admin\/leave-requests\/:[^/]+$/, "Decided a leave request"],
+  ["PUT", /^\/api\/privacy\/consent$/, "Saved privacy choices"],
+  ["POST", /^\/api\/privacy\/requests$/, "Sent a privacy request"],
+  ["PATCH", /^\/api\/admin\/privacy-requests\/:[^/]+$/, "Answered a privacy request"],
 ];
 
 // The part of the website a route belongs to, in words
