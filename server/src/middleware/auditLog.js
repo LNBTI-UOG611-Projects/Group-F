@@ -19,13 +19,11 @@ const SKIPPED = [/^\/api\/notifications(\/|$)/, /^\/api\/auth\/2fa\/send$/];
 // The exact sentences for the important actions (method + route pattern)
 const EXACT = [
   ["POST", /^\/api\/auth\/2fa\/verify$/, "Signed in with the two-step code"],
-  ["POST", /^\/api\/admin\/invoices\/:[^/]+$/, "Created an invoice"],
-  ["POST", /^\/api\/admin\/invoices\/:[^/]+\/payments$/, "Recorded a payment"],
-  ["PATCH", /^\/api\/admin\/invoices\/:[^/]+\/void$/, "Voided an invoice"],
+  // invoices are made by the Main Admin and by the Sub Admin (same sentences for both)
+  ["POST", /^\/api\/(admin|sub-admin)\/invoices\/:[^/]+$/, "Created an invoice"],
+  ["POST", /^\/api\/(admin|sub-admin)\/invoices\/:[^/]+\/payments$/, "Recorded a payment"],
+  ["PATCH", /^\/api\/(admin|sub-admin)\/invoices\/:[^/]+\/void$/, "Voided an invoice"],
   ["PATCH", /^\/api\/admin\/leave-requests\/:[^/]+$/, "Decided a leave request"],
-  ["PUT", /^\/api\/privacy\/consent$/, "Saved privacy choices"],
-  ["POST", /^\/api\/privacy\/requests$/, "Sent a privacy request"],
-  ["PATCH", /^\/api\/admin\/privacy-requests\/:[^/]+$/, "Answered a privacy request"],
 ];
 
 // The part of the website a route belongs to, in words
