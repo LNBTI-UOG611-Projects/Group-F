@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import Sidebar from "./Sidebar";
 import Header from "./Header";
+import ConsentGate from "./ConsentGate";
 import "./layout.css";
 
 // The frame every role's pages sit in: Sidebar + Header + the current page.
@@ -34,6 +35,7 @@ function DashboardLayout({ menu, roleLabel }) {
           <Outlet />
         </main>
       </div>
+      <ConsentGate />
     </div>
   );
 }

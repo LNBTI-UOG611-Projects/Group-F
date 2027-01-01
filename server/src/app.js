@@ -11,6 +11,7 @@ import settingsRoutes from "./routes/settings.routes.js"; // Yasasmi
 import { createAuditLog } from "./middleware/auditLog.js";
 import { db } from "./config/firebaseAdmin.js";
 import notificationsRoutes from "./routes/notifications.routes.js"; // Yasasmi (the bell, every role)
+import privacyRoutes from "./routes/privacy.routes.js"; // Yasasmi (consent, my data, requests; every role)
 import categoriesRoutes from "./routes/categories.routes.js"; // Yasasmi
 import adminRoutes from "./routes/admin.routes.js"; // Yasasmi
 import subAdminRoutes from "./routes/subAdmin.routes.js"; // Sunera
@@ -79,6 +80,7 @@ app.use("/api/categories", categoriesRoutes);
 app.use("/api/feedback", feedbackRoutes);
 app.use("/api/settings", settingsRoutes);
 app.use("/api/notifications", notificationsRoutes);
+app.use("/api/privacy", privacyRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api/sub-admin", subAdminRoutes);
 app.use("/api/customers", customerRoutes);

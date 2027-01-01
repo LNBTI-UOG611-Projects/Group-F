@@ -1,0 +1,21 @@
+/* Privacy requests (Main Admin) */
+.pr-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
+.pr-intro { margin: 0; font-size: var(--text-sm); color: var(--color-text-muted); max-width: 75ch; }
+.pr-filters { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-4); }
+.pr-chip { min-height: 44px; padding: 0 var(--space-4); border: 1px solid var(--color-border); border-radius: var(--radius-pill); background: var(--color-surface); color: var(--color-text); font: inherit; font-weight: 600; cursor: pointer; }
+.pr-chip.is-on { background: var(--color-primary); border-color: var(--color-primary); color: var(--color-on-primary); }
+.pr-chip:focus-visible { outline: 3px solid var(--color-secondary); outline-offset: 2px; }
+.pr-list { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--space-4); }
+.pr-list li { padding-bottom: var(--space-4); border-bottom: 1px solid var(--color-border); }
+.pr-list li:last-child { padding-bottom: 0; border-bottom: 0; }
+.pr-row { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); }
+.pr-row > div:first-child { min-width: 0; }
+.pr-muted { display: block; margin-top: var(--space-1); font-size: var(--text-sm); color: var(--color-text-muted); overflow-wrap: anywhere; }
+.pr-badges { display: flex; gap: var(--space-2); flex-shrink: 0; }
+.pr-note, .pr-answer { margin: var(--space-2) 0 0; font-size: var(--text-sm); overflow-wrap: anywhere; }
+.pr-answer { color: var(--color-primary); font-weight: 600; }
+.pr-hint { margin: var(--space-2) 0 0; font-size: var(--text-sm); color: var(--color-text-muted); }
+.pr-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-3); }
+.pr-form { margin-top: var(--space-3); }
+.pr-form .field textarea { width: 100%; box-sizing: border-box; padding: var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius-sm); font: inherit; color: var(--color-text); background: var(--color-surface); resize: vertical; }
+.pr-form .field textarea:focus-visible { outline: 3px solid var(--color-secondary); outline-offset: 2px; }
