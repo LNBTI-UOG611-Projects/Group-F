@@ -6,6 +6,7 @@
 //   GET  /api/sub-admin/inspections/:id/treatment-plan   the saved plan, or null
 //   POST /api/sub-admin/inspections/:id/treatment-plan   { itemIds, precautionSummary }
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { api } from "../../services/api";
 import Card from "../../components/common/Card";
 import Button from "../../components/common/Button";
@@ -192,6 +193,12 @@ function TreatmentPlanCard({ request }) {
           )}
           {plan.treatmentStatus !== "completed" && (
             <Button variant="secondary" onClick={startEditing}>Change plan</Button>
+          )}
+          {/* The report exists only after the customer agreed and the treatment is finished */}
+          {plan.status === "accepted" && plan.treatmentStatus === "completed" && (
+            <Link className="sa-link" to={`/sub-admin/service-reports/${inspectionId}`}>
+              View service report →
+            </Link>
           )}
         </>
       )}
