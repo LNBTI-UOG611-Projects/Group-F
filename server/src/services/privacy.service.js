@@ -130,11 +130,26 @@ export function createPrivacyService(db, { notifier = null, clock = () => new Da
     if (account.role === "customer" && account.customerId) {
       const customerId = account.customerId;
       const profile = await db.collection("customers").doc(customerId).get();
-      data.customer = profile.exists ? readable({ displayName: profile.data().displayName, contactNumber: profile.data().contactNumber ?? null, status: profile.data().status }) : null;
+      const mine = profile.exists ? profile.data() : null;
+      // the whole profile the customer fills in (type, organization, contact person, phones, how to reach them)
+      data.customer = mine
+        ? readable({
+            displayName: mine.displayName,
+            customerType: mine.customerType ?? "individual",
+            organizationName: mine.organizationName ?? "",
+            contactPerson: mine.contactPerson ?? "",
+            contactNumber: mine.contactNumber ?? null,
+            alternateNumber: mine.alternateNumber ?? "",
+            preferredContactMethod: mine.preferredContactMethod ?? "phone",
+            status: mine.status,
+          })
+        : null;
       data.serviceLocations = await rows("serviceLocations", "customerId", customerId);
       data.serviceRequests = await rows("serviceRequests", "customerId", customerId);
       data.inspections = await rows("siteInspections", "customerId", customerId);
       data.treatmentPlans = await rows("treatmentProposals", "customerId", customerId);
+      // every "I agree / I decline" answer the customer gave on a treatment plan (who, when, which version)
+      data.treatmentConsents = await rows("treatmentConsents", "customerId", customerId);
       data.quotations = await rows("quotations", "customerId", customerId);
       data.invoices = await rows("invoices", "customerId", customerId, { skip: (row) => row.status === "void" });
       data.reviews = await rows("feedbacks", "customerId", customerId);
