@@ -6,6 +6,7 @@ import { verifyToken, authorizeRoles } from "../middleware/auth.js";
 import { createSubAdminService } from "../services/subAdmin.service.js";
 import { createQuotationsService } from "../services/quotations.service.js";
 import { createInvoicesService } from "../services/invoices.service.js";
+import { createServiceReportService } from "../services/serviceReport.service.js";
 import { notifier } from "../services/notifier.js";
 
 const router = Router();
@@ -13,6 +14,7 @@ const subAdmin = createSubAdminService(db);
 const quotations = createQuotationsService(db);
 // The notifier tells the customer about a new invoice and about each payment
 const invoices = createInvoicesService(db, undefined, notifier);
+const serviceReports = createServiceReportService(db);
 
 // Every route below needs a valid login AND the sub_admin role
 router.use(verifyToken, authorizeRoles("sub_admin"));
@@ -245,6 +247,32 @@ router.post("/invoices/:inspectionId/payments", async (req, res) => {
     success: true,
     message: "Payment recorded",
     data: invoice,
+  });
+});
+
+// ---------- Service reports (claude/service-report.md) ----------
+// Read only: a report is built from records that already exist, nothing is saved.
+// The empty scope {} means "all jobs" (a customer or an employee would only get their own).
+
+// GET /api/sub-admin/service-reports   (finished treatments, newest first)
+router.get("/service-reports", async (req, res) => {
+  const list = await serviceReports.listReports({});
+
+  res.status(200).json({
+    success: true,
+    message: "Service reports retrieved",
+    data: list,
+  });
+});
+
+// GET /api/sub-admin/service-reports/:inspectionId   (404 until the treatment is finished)
+router.get("/service-reports/:inspectionId", async (req, res) => {
+  const report = await serviceReports.getReport(req.params.inspectionId, {});
+
+  res.status(200).json({
+    success: true,
+    message: "Service report retrieved",
+    data: report,
   });
 });
 
