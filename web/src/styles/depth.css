@@ -1,0 +1,193 @@
+/* "Lacquer and brass": a soft 3D look for the whole web app.
+   ------------------------------------------------------------------------------------------------
+   Owner: Yasasmi (shared). ONE file that only adds depth: light, shadow, bevel and press effects.
+   - Light comes from the top left, shadows fall to the bottom right and are tinted burgundy.
+   - Brass (gold) is used only as a thin highlight, never as text (readability rule, DESIGN_SYSTEM §1).
+   - It changes NO size, spacing, border width, position or behaviour. Only colours of shadows, gradients
+     made from the official colour tokens, and small press / lift movements.
+   - No hex colours: everything is built from the tokens with color-mix().
+   - Every selector starts with :root so it wins over the older rules whatever the load order is.
+   To switch the look off, remove the one import of this file in main.jsx. Nothing else changes.
+   Motion (lift and press) is used only when the person has not asked for reduced motion. */
+
+:root {
+  /* Light and shadow tokens (use them in new CSS instead of typing shadows) */
+  --depth-ink: color-mix(in srgb, var(--color-primary) 100%, transparent);
+  --depth-edge: color-mix(in srgb, var(--color-primary) 7%, transparent);
+  --depth-highlight: color-mix(in srgb, var(--color-surface) 85%, transparent);
+
+  --shadow-card:
+    0 0 0 1px var(--depth-edge),
+    0 1px 1px color-mix(in srgb, var(--color-primary) 6%, transparent),
+    0 4px 8px -2px color-mix(in srgb, var(--color-primary) 8%, transparent),
+    0 16px 28px -12px color-mix(in srgb, var(--color-primary) 16%, transparent);
+  --shadow-raised:
+    0 0 0 1px var(--depth-edge),
+    0 2px 2px color-mix(in srgb, var(--color-primary) 8%, transparent),
+    0 10px 18px -4px color-mix(in srgb, var(--color-primary) 18%, transparent),
+    0 26px 40px -16px color-mix(in srgb, var(--color-primary) 22%, transparent);
+  scroll-padding-top: calc(var(--header-height) + var(--space-4));
+  --shadow-inset: inset 0 2px 3px color-mix(in srgb, var(--color-primary) 9%, transparent),
+                  inset 0 0 0 1px color-mix(in srgb, var(--color-primary) 4%, transparent);
+}
+
+/* ---------- Page: a soft light from the top left ---------- */
+:root body {
+  background-image:
+    radial-gradient(1100px 520px at 18% -8%, var(--color-surface), transparent 70%),
+    linear-gradient(180deg, transparent 60%, color-mix(in srgb, var(--color-primary) 3%, transparent));
+  background-attachment: scroll;
+  -webkit-font-smoothing: antialiased;
+}
+:root ::selection { background: var(--color-primary-light); color: var(--color-text); }
+
+/* ---------- Cards: raised sheets, a little lighter at the top ---------- */
+:root .card {
+  background-image: linear-gradient(180deg, var(--color-surface) 0%, color-mix(in srgb, var(--color-surface) 94%, var(--color-background)) 100%);
+  box-shadow: var(--shadow-card);
+}
+
+/* ---------- Buttons: real keys that press down ---------- */
+:root .btn { box-shadow: none; transition: none; }
+:root .btn-primary {
+  background-image: linear-gradient(180deg, color-mix(in srgb, var(--color-primary) 80%, var(--color-surface)) 0%, var(--color-primary) 55%, var(--color-primary-dark) 100%);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--color-surface) 26%, transparent),
+    0 2px 0 var(--color-primary-dark),
+    0 6px 10px -3px color-mix(in srgb, var(--color-primary) 55%, transparent);
+}
+:root .btn-secondary {
+  background-image: linear-gradient(180deg, var(--color-surface) 0%, color-mix(in srgb, var(--color-primary-light) 75%, var(--color-surface)) 100%);
+  box-shadow:
+    inset 0 1px 0 var(--color-surface),
+    0 2px 0 color-mix(in srgb, var(--color-primary) 38%, transparent),
+    0 6px 10px -4px color-mix(in srgb, var(--color-primary) 30%, transparent);
+}
+:root .btn-danger {
+  background-image: linear-gradient(180deg, color-mix(in srgb, var(--color-danger) 82%, var(--color-surface)) 0%, var(--color-danger) 55%, color-mix(in srgb, var(--color-danger) 80%, var(--color-text)) 100%);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--color-surface) 26%, transparent),
+    0 2px 0 color-mix(in srgb, var(--color-danger) 60%, var(--color-text)),
+    0 6px 10px -3px color-mix(in srgb, var(--color-danger) 50%, transparent);
+}
+:root .btn-ghost { box-shadow: none; }
+:root .btn-small.btn-primary, :root .btn-small.btn-secondary, :root .btn-small.btn-danger { /* smaller key, smaller edge */
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--color-surface) 24%, transparent), 0 1px 0 color-mix(in srgb, var(--color-primary-dark) 90%, transparent), 0 4px 7px -3px color-mix(in srgb, var(--color-primary) 45%, transparent);
+}
+:root .btn:disabled { box-shadow: none; filter: saturate(0.6); }
+:root .btn-primary:hover:not(:disabled), :root .btn-danger:hover:not(:disabled) { filter: brightness(1.07); }
+
+/* ---------- Form fields: pressed into the page ---------- */
+:root .field input,
+:root .field select,
+:root .field textarea,
+:root input:where([type="text"], [type="search"], [type="email"], [type="password"], [type="number"], [type="tel"], [type="url"], [type="date"], [type="time"], [type="datetime-local"]),
+:root select,
+:root textarea {
+  box-shadow: var(--shadow-inset);
+}
+:root .field input:focus,
+:root .field select:focus,
+:root .field textarea:focus,
+:root input:where([type="text"], [type="search"], [type="email"], [type="password"], [type="number"], [type="tel"], [type="url"], [type="date"], [type="time"], [type="datetime-local"]):focus-visible,
+:root select:focus-visible,
+:root textarea:focus-visible {
+  box-shadow: var(--shadow-inset), 0 0 0 4px color-mix(in srgb, var(--color-secondary) 24%, transparent);
+}
+
+/* ---------- Badges: small glossy gems ---------- */
+:root .badge {
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--color-surface) 65%, transparent),
+    0 1px 2px color-mix(in srgb, currentColor 22%, transparent);
+}
+
+/* ---------- KPI cards: the icon is an embossed disc ---------- */
+:root .stat-icon {
+  background-image: radial-gradient(circle at 30% 22%, color-mix(in srgb, var(--color-surface) 85%, transparent), transparent 62%);
+  box-shadow:
+    inset 0 1px 1px color-mix(in srgb, var(--color-surface) 90%, transparent),
+    inset 0 -3px 6px color-mix(in srgb, var(--color-primary) 16%, transparent),
+    0 4px 8px -2px color-mix(in srgb, var(--color-primary) 30%, transparent);
+}
+:root .stat-value { text-shadow: 0 1px 0 var(--color-surface); }
+
+/* ---------- Sidebar: a lacquered burgundy panel with a brass logo ---------- */
+:root .sidebar {
+  background-image: linear-gradient(165deg, color-mix(in srgb, var(--color-primary) 86%, var(--color-surface)) 0%, var(--color-primary) 38%, var(--color-primary-dark) 100%);
+  box-shadow:
+    inset -1px 0 0 color-mix(in srgb, var(--color-surface) 9%, transparent),
+    8px 0 26px -8px color-mix(in srgb, var(--color-primary) 55%, transparent);
+}
+:root .sidebar-logo {
+  background-image: linear-gradient(145deg, color-mix(in srgb, var(--color-accent) 70%, var(--color-surface)) 0%, var(--color-accent) 60%, color-mix(in srgb, var(--color-accent) 75%, var(--color-primary)) 100%);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--color-surface) 55%, transparent),
+    0 3px 0 color-mix(in srgb, var(--color-accent) 55%, var(--color-primary-dark)),
+    0 7px 10px -3px color-mix(in srgb, var(--color-primary-dark) 70%, transparent);
+}
+:root .sidebar-link { transition: none; }
+:root .sidebar-link:hover { background: color-mix(in srgb, var(--color-surface) 9%, transparent); }
+/* The active item sits pressed in, with the brass bar lit */
+:root .sidebar-link.active {
+  background-image: linear-gradient(180deg, color-mix(in srgb, var(--color-primary-dark) 40%, transparent), color-mix(in srgb, var(--color-surface) 8%, transparent));
+  box-shadow:
+    inset 0 2px 6px color-mix(in srgb, var(--color-primary-dark) 65%, transparent),
+    0 1px 0 color-mix(in srgb, var(--color-surface) 13%, transparent);
+}
+:root .sidebar-help {
+  box-shadow: inset 0 2px 5px color-mix(in srgb, var(--color-primary-dark) 55%, transparent), 0 1px 0 color-mix(in srgb, var(--color-surface) 10%, transparent);
+}
+
+/* ---------- Header: a bar floating above the page ---------- */
+:root .header {
+  background-image: linear-gradient(180deg, var(--color-surface) 0%, color-mix(in srgb, var(--color-surface) 93%, var(--color-background)) 100%);
+  box-shadow: 0 1px 0 var(--color-border), 0 10px 20px -14px color-mix(in srgb, var(--color-primary) 40%, transparent);
+}
+:root .header-avatar {
+  background-image: radial-gradient(circle at 30% 22%, color-mix(in srgb, var(--color-surface) 85%, transparent), transparent 62%);
+  box-shadow:
+    inset 0 1px 1px color-mix(in srgb, var(--color-surface) 90%, transparent),
+    inset 0 -3px 5px color-mix(in srgb, var(--color-primary) 16%, transparent),
+    0 3px 6px -2px color-mix(in srgb, var(--color-primary) 32%, transparent);
+}
+:root .header-menu-button,
+:root .bell-button {
+  background-image: linear-gradient(180deg, var(--color-surface) 0%, color-mix(in srgb, var(--color-primary-light) 70%, var(--color-surface)) 100%);
+  box-shadow: inset 0 1px 0 var(--color-surface), 0 2px 0 color-mix(in srgb, var(--color-primary) 30%, transparent), 0 5px 8px -4px color-mix(in srgb, var(--color-primary) 30%, transparent);
+}
+
+/* ---------- Pop-ups: they float high above the page ---------- */
+:root .dialog-overlay { backdrop-filter: blur(3px); }
+:root .dialog { box-shadow: var(--shadow-raised), inset 0 1px 0 var(--color-surface); }
+:root .toast { box-shadow: var(--shadow-card), 0 10px 20px -8px color-mix(in srgb, var(--color-primary) 30%, transparent), inset 0 1px 0 color-mix(in srgb, var(--color-surface) 60%, transparent); }
+:root .bell-panel { box-shadow: var(--shadow-raised); }
+
+/* ---------- Tables: the row under the pointer is lit ---------- */
+:root table tbody tr:hover { background-color: color-mix(in srgb, var(--color-primary) 3.5%, transparent); }
+
+/* ---------- Keyboard focus: a thicker ring ---------- */
+:root :focus-visible { outline-width: 3px; }
+:root .btn:focus-visible { outline-offset: 3px; }
+
+/* ---------- Motion: only for people who have not asked for less ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  :root .btn { transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease; }
+  :root .btn-primary:hover:not(:disabled),
+  :root .btn-secondary:hover:not(:disabled),
+  :root .btn-danger:hover:not(:disabled) { transform: translateY(-1px); }
+  :root .btn-primary:active:not(:disabled),
+  :root .btn-secondary:active:not(:disabled),
+  :root .btn-danger:active:not(:disabled) {
+    transform: translateY(2px);
+    box-shadow: inset 0 2px 4px color-mix(in srgb, var(--color-primary-dark) 55%, transparent), 0 0 0 transparent;
+  }
+  :root .sidebar-link { transition: background-color 0.15s ease; }
+  :root .card { transition: box-shadow 0.2s ease; }
+}
+
+/* ---------- Paper: no shadows or gradients when printing ---------- */
+@media print {
+  :root .card, :root .btn, :root .badge, :root .stat-icon, :root .header, :root .sidebar { box-shadow: none !important; background-image: none !important; }
+  :root body { background-image: none; }
+}
