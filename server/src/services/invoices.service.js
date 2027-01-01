@@ -49,8 +49,10 @@ export function addDays(text, days) {
 const longDay = (text) => new Date(`${text}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 const formatLkr = (value) => `LKR ${Number(value).toLocaleString("en-LK", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
-export function invoiceNumber(inspectionId, issueDate) {
-  return `INV-${issueDate.replace(/-/g, "")}-${String(inspectionId).slice(-4).toUpperCase()}`;
+// revision 1 is the first invoice for a job; a re-issue after a void is revision 2 and shows "-R2"
+export function invoiceNumber(inspectionId, issueDate, revision = 1) {
+  const base = `INV-${issueDate.replace(/-/g, "")}-${String(inspectionId).slice(-4).toUpperCase()}`;
+  return revision > 1 ? `${base}-R${revision}` : base;
 }
 
 // Works out the money status from the payments. Rounded, so 0.1 + 0.2 never leaves 0.00000001 unpaid.
@@ -182,7 +184,8 @@ export function createInvoicesService(db, clock = () => new Date(), notifier = n
       db.collection("quotations").where("status", "==", "accepted").get(),
       db.collection("invoices").get(),
     ]);
-    const invoiced = new Set(invoiceSnap.docs.map((doc) => doc.id));
+    // a voided invoice does not count: that job can be invoiced again
+    const invoiced = new Set(invoiceSnap.docs.filter((doc) => doc.data().status !== "void").map((doc) => doc.id));
     const quotes = quotationSnap.docs.map((doc) => ({ id: doc.id, ...doc.data() })).filter((q) => !invoiced.has(q.id));
 
     const [customers, locations, services] = await Promise.all([
@@ -253,12 +256,22 @@ export function createInvoicesService(db, clock = () => new Date(), notifier = n
 
     let customerId = null;
     let total = 0;
+    let number = "";
     await db.runTransaction(async (tx) => {
       const [quotationDoc, invoiceDoc] = await Promise.all([tx.get(quotationRef), tx.get(invoiceRef)]);
       if (!quotationDoc.exists) throw httpError(404, "There is no quotation for this job");
       const quotation = quotationDoc.data();
       if (quotation.status !== "accepted") throw httpError(409, "The customer has not accepted the quotation yet");
-      if (invoiceDoc.exists) throw httpError(409, "An invoice already exists for this job");
+      // One live invoice per job. A voided one does not block a new one: it is copied to
+      // "invoicesVoided" (kept for the record) and the new invoice takes its place as the next revision.
+      let revision = 1;
+      if (invoiceDoc.exists) {
+        const old = invoiceDoc.data();
+        if (old.status !== "void") throw httpError(409, "An invoice already exists for this job");
+        revision = (old.revision || 1) + 1;
+        tx.set(db.collection("invoicesVoided").doc(`${inspectionId}-r${revision - 1}`), old);
+      }
+      number = invoiceNumber(inspectionId, issueDate, revision);
       customerId = quotation.customerId;
       total = quotation.total;
 
@@ -269,7 +282,8 @@ export function createInvoicesService(db, clock = () => new Date(), notifier = n
         locationId: quotation.locationId,
         serviceCategoryId: quotation.serviceCategoryId,
         quotationVersion: quotation.version ?? 1,
-        invoiceNumber: invoiceNumber(inspectionId, issueDate),
+        invoiceNumber: number,
+        revision,
         issueDate,
         dueDate,
         notes,
@@ -293,7 +307,7 @@ export function createInvoicesService(db, clock = () => new Date(), notifier = n
     await notifier?.notifyCustomer(customerId, {
       type: "invoice_created",
       title: "New invoice",
-      message: `Your invoice ${invoiceNumber(inspectionId, issueDate)} for ${formatLkr(total)} is ready. It is due on ${longDay(dueDate)}.`,
+      message: `Your invoice ${number} for ${formatLkr(total)} is ready. It is due on ${longDay(dueDate)}.`,
       link: `/customer/invoices/${inspectionId}`,
       email: true,
     });
